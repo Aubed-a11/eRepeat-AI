@@ -6,15 +6,19 @@ import { getPending, setPending } from '../lib/pending.js';
 import { useAuth, useToast } from '../context/App.jsx';
 import mark from '../assets/mark.png';
 import { GradeSelect } from '../components/Focus.jsx';
+import { serieMode } from '../lib/catalog.js';
+import { t, tf } from '../lib/i18n.js';
+import Prefs from '../components/Prefs.jsx';
+import { LegalLinks } from './Legal.jsx';
 
 const ROLES = [
-  ['student', 'Élève', 'Je révise mes cours avec l’IA', <svg key="s" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" /><path d="M12 5.5V19" /></svg>],
-  ['parent', 'Parent', 'Je suis les progrès de mon enfant', <svg key="p" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></svg>],
-  ['tutor', 'Répétiteur', 'J’accompagne mes élèves à domicile', <svg key="t" viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4z" /><path d="M7 11.5V16c1.5 1.5 3.2 2 5 2s3.5-.5 5-2v-4.5" /></svg>]
+  ['student', t('Élève'), t('Je révise mes cours avec l’IA'), <svg key="s" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" /><path d="M12 5.5V19" /></svg>],
+  ['parent', t('Parent'), t('Je suis les progrès de mon enfant'), <svg key="p" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></svg>],
+  ['tutor', t('Répétiteur'), t('J’accompagne mes élèves à domicile'), <svg key="t" viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4z" /><path d="M7 11.5V16c1.5 1.5 3.2 2 5 2s3.5-.5 5-2v-4.5" /></svg>]
 ];
 const consentText = r => (r === 'student'
-  ? 'J’accepte les conditions d’utilisation et le suivi pédagogique de mes résultats. J’ai l’accord de mon parent ou tuteur.'
-  : 'J’accepte les conditions d’utilisation et le traitement de mes données pour le suivi pédagogique.');
+  ? t('J’accepte les conditions d’utilisation et le suivi pédagogique de mes résultats. J’ai l’accord de mon parent ou tuteur.')
+  : t('J’accepte les conditions d’utilisation et le traitement de mes données pour le suivi pédagogique.'));
 
 const Err = ({ msg }) => <div id="au-err" className={'err' + (msg ? ' on' : '')} role="alert">{msg}</div>;
 const Link = ({ to, children, nav }) => <button type="button" className="backlink" style={{ display: 'inline', margin: 0 }} data-a="go" data-v={to} onClick={() => nav('/' + ({ signup: 'inscription', login: 'connexion', welcome: 'bienvenue', forgot: 'mot-de-passe-oublie' }[to]))}>{children}</button>;
@@ -35,7 +39,7 @@ function PwField({ label, id, value, onChange, ac }) {
       <label htmlFor={id}>{label}</label>
       <div className="pwwrap">
         <input className="in" id={id} type={show ? 'text' : 'password'} autoComplete={ac} value={value} onChange={e => onChange(e.target.value)} />
-        <button type="button" data-a="pwtoggle" onClick={() => setShow(!show)}>{show ? 'Masquer' : 'Afficher'}</button>
+        <button type="button" data-a="pwtoggle" onClick={() => setShow(!show)}>{show ? t('Masquer') : t('Afficher')}</button>
       </div>
     </div>
   );
@@ -53,22 +57,25 @@ export function Welcome() {
       <button className="btn big block" data-a="go" data-v="signup" onClick={() => nav('/inscription')}>Créer un compte</button>
       <button className="btn ghost big block" data-a="go" data-v="login" onClick={() => nav('/connexion')}>Se connecter</button>
       <p className="note">Niveau 3e : mathématiques et français.</p>
+      <Prefs />
+      <LegalLinks />
     </div>
   );
 }
 
 export function Signup() {
   const nav = useNavigate();
-  const [f, setF] = useState({ role: 'student', name: '', email: '', pw: '', grade: '', ok: false });
+  const [f, setF] = useState({ role: 'student', name: '', email: '', pw: '', grade: '', serie: '', ok: false });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = k => v => setF(x => ({ ...x, [k]: v }));
   async function submit() {
     if (busy) return; setErr('');
-    if (f.role === 'student' && !f.grade) { setErr('Choisis ta classe.'); return; }
+    if (f.role === 'student' && !f.grade) { setErr(t('Choisis ta classe.')); return; }
+    if (f.role === 'student' && serieMode(f.grade) === 'required' && !f.serie) { setErr(t('Choisis ta série.')); return; }
     setBusy(true);
     try {
-      const r = await api('POST', '/signup', { role: f.role, name: f.name, email: f.email, password: f.pw, grade: f.role === 'student' ? f.grade : undefined, consent: f.ok });
+      const r = await api('POST', '/signup', { role: f.role, name: f.name, email: f.email, password: f.pw, grade: f.role === 'student' ? f.grade : undefined, serie: f.role === 'student' && serieMode(f.grade) !== 'none' ? f.serie || undefined : undefined, consent: f.ok });
       setPending({ email: f.email.trim().toLowerCase(), masked: r.email, end: Date.now() + (r.wait || 30) * 1000, info: '' });
       nav('/verification');
     } catch (e) { setErr(e.message); }
@@ -86,11 +93,12 @@ export function Signup() {
           </button>
         ))}
       </div>
-      <Field label="Prénom" id="su-name" value={f.name} onChange={set('name')} ac="given-name" maxLength={40} />
-      <Field label="Adresse e-mail" id="su-email" type="email" value={f.email} onChange={set('email')} ac="email" inputMode="email" maxLength={120} autoCapitalize="none" />
-      {f.role === 'student' ? <GradeSelect id="su-grade" value={f.grade} onChange={set('grade')} /> : null}
-      <PwField label="Mot de passe (8 caractères minimum)" id="su-pw" value={f.pw} onChange={set('pw')} ac="new-password" />
+      <Field label={t("Prénom")} id="su-name" value={f.name} onChange={set('name')} ac="given-name" maxLength={40} />
+      <Field label={t("Adresse e-mail")} id="su-email" type="email" value={f.email} onChange={set('email')} ac="email" inputMode="email" maxLength={120} autoCapitalize="none" />
+      {f.role === 'student' ? <GradeSelect id="su-grade" value={f.grade} onChange={set('grade')} serie={f.serie} onSerie={set('serie')} /> : null}
+      <PwField label={t("Mot de passe (8 caractères minimum)")} id="su-pw" value={f.pw} onChange={set('pw')} ac="new-password" />
       <label className="check"><input type="checkbox" id="su-ok" checked={f.ok} onChange={e => set('ok')(e.target.checked)} /><span id="consent-txt">{consentText(f.role)}</span></label>
+      <LegalLinks />
       <Err msg={err} />
       <button type="submit" className="btn big block" data-a="signup" disabled={busy} aria-busy={busy}>Recevoir mon code par e-mail</button>
       <p className="note" style={{ textAlign: 'center', marginTop: 12 }}>Déjà un compte ? <Link to="login" nav={nav}>Se connecter</Link></p>
@@ -105,12 +113,12 @@ export function Login() {
   async function submit() {
     if (busy) return;
     const email = em.trim().toLowerCase();
-    if (!email || !pw) { setErr('Entre ton e-mail et ton mot de passe.'); return; }
+    if (!email || !pw) { setErr(t('Entre ton e-mail et ton mot de passe.')); return; }
     setBusy(true); setErr('');
     try { const r = await api('POST', '/login', { email, password: pw }); signIn(r.token, r.user); return; }
     catch (e) {
       if (e.code === 'unverified') {
-        setPending({ email, masked: maskEmail(email), end: 0, info: 'Ton compte n’est pas encore validé : un nouveau code vient d’être envoyé.' });
+        setPending({ email, masked: maskEmail(email), end: 0, info: t('Ton compte n’est pas encore validé : un nouveau code vient d’être envoyé.') });
         api('POST', '/resend', { email }).catch(() => {});
         nav('/verification'); return;
       }
@@ -123,8 +131,8 @@ export function Login() {
       <Back to="welcome" nav={nav}>Retour</Back>
       <h1>Se connecter</h1>
       <p className="sub">Retrouve ton espace avec ton e-mail et ton mot de passe.</p>
-      <Field label="Adresse e-mail" id="li-email" type="email" value={em} onChange={setEm} ac="email" inputMode="email" autoCapitalize="none" />
-      <PwField label="Mot de passe" id="li-pw" value={pw} onChange={setPw} ac="current-password" />
+      <Field label={t("Adresse e-mail")} id="li-email" type="email" value={em} onChange={setEm} ac="email" inputMode="email" autoCapitalize="none" />
+      <PwField label={t("Mot de passe")} id="li-pw" value={pw} onChange={setPw} ac="current-password" />
       <Err msg={err} />
       <button type="submit" className="btn big block" data-a="login" disabled={busy} aria-busy={busy}>Se connecter</button>
       <p className="note" style={{ textAlign: 'center', marginTop: 12 }}><Link to="forgot" nav={nav}>Mot de passe oublié ?</Link></p>
@@ -155,7 +163,7 @@ export function Verify() {
   if (!pend) return null;
   async function submit(c) {
     if (busy) return;
-    if (c.length !== 6) { setErr('Entre les 6 chiffres du code.'); return; }
+    if (c.length !== 6) { setErr(t('Entre les 6 chiffres du code.')); return; }
     setBusy(true); setErr('');
     try { const r = await api('POST', '/verify', { email: pend.email, code: c }); setPending(null); signIn(r.token, r.user); return; }
     catch (e) { setErr(e.message); setCode(''); if (input.current) input.current.focus(); }
@@ -164,7 +172,7 @@ export function Verify() {
   async function resend() {
     try {
       const r = await api('POST', '/resend', { email: pend.email });
-      const p = { ...pend, end: Date.now() + (r.wait || 30) * 1000 }; setPending(p); setPend(p); toast('Nouveau code envoyé.');
+      const p = { ...pend, end: Date.now() + (r.wait || 30) * 1000 }; setPending(p); setPend(p); toast(t('Nouveau code envoyé.'));
     } catch (e) { setErr(e.message); }
   }
   return (
@@ -180,7 +188,7 @@ export function Verify() {
       </div>
       <Err msg={err} />
       <button type="submit" className="btn big block" data-a="verify" disabled={busy} aria-busy={busy}>Valider mon compte</button>
-      <button type="button" className="btn ghost block" id="rs" style={{ marginTop: 10 }} data-a="resend" disabled={left > 0} onClick={resend}>{left > 0 ? 'Renvoyer le code (' + left + ' s)' : 'Renvoyer le code'}</button>
+      <button type="button" className="btn ghost block" id="rs" style={{ marginTop: 10 }} data-a="resend" disabled={left > 0} onClick={resend}>{left > 0 ? tf("Renvoyer le code ({0} s)", left) : t('Renvoyer le code')}</button>
     </form>
   );
 }
@@ -190,7 +198,7 @@ export function Forgot() {
   const [em, setEm] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   async function submit() {
     const email = em.trim().toLowerCase();
-    if (!email) { setErr('Entre ton adresse e-mail.'); return; }
+    if (!email) { setErr(t('Entre ton adresse e-mail.')); return; }
     if (busy) return; setBusy(true); setErr('');
     try { const r = await api('POST', '/forgot', { email }); setPending({ email, masked: r.email || maskEmail(email), end: Date.now() + (r.wait || 30) * 1000, info: '' }); nav('/nouveau-mot-de-passe'); return; }
     catch (e) { setErr(e.message); }
@@ -201,7 +209,7 @@ export function Forgot() {
       <Back to="login" nav={nav}>Retour</Back>
       <h1>Mot de passe oublié</h1>
       <p className="sub">Entre l’adresse e-mail de ton compte. Nous t’envoyons un code pour choisir un nouveau mot de passe.</p>
-      <Field label="Adresse e-mail" id="fg-email" type="email" value={em} onChange={setEm} ac="email" inputMode="email" autoCapitalize="none" />
+      <Field label={t("Adresse e-mail")} id="fg-email" type="email" value={em} onChange={setEm} ac="email" inputMode="email" autoCapitalize="none" />
       <Err msg={err} />
       <button type="submit" className="btn big block" data-a="forgot" disabled={busy} aria-busy={busy}>Recevoir un code</button>
     </form>
@@ -217,7 +225,7 @@ export function ResetPassword() {
   if (!pend) return null;
   async function submit() {
     if (busy) return;
-    if (code.length !== 6) { setErr('Entre les 6 chiffres du code.'); return; }
+    if (code.length !== 6) { setErr(t('Entre les 6 chiffres du code.')); return; }
     setBusy(true); setErr('');
     try { const r = await api('POST', '/reset', { email: pend.email, code, password: pw }); setPending(null); signIn(r.token, r.user); return; }
     catch (e) { setErr(e.message); }
@@ -232,7 +240,7 @@ export function ResetPassword() {
         <label htmlFor="rc">Code reçu par e-mail</label>
         <input className="in code-in" id="rc" inputMode="numeric" pattern="[0-9]*" maxLength={6} autoComplete="one-time-code" placeholder="······" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
       </div>
-      <PwField label="Nouveau mot de passe (8 caractères minimum)" id="rp-pw" value={pw} onChange={setPw} ac="new-password" />
+      <PwField label={t("Nouveau mot de passe (8 caractères minimum)")} id="rp-pw" value={pw} onChange={setPw} ac="new-password" />
       <Err msg={err} />
       <button type="submit" className="btn big block" data-a="reset" disabled={busy} aria-busy={busy}>Changer mon mot de passe</button>
     </form>

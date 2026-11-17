@@ -7,10 +7,11 @@ import { fdate } from '../lib/format.js';
 import { useToast } from '../context/App.jsx';
 import { ConfirmButton, FileField, IcCheck } from '../components/ui.jsx';
 import { FileLine } from './Works.jsx';
+import { t, tf } from '../lib/i18n.js';
 
 const L = 'ABCD';
-const SUBJECTS = ['Mathématiques', 'Français', 'Sciences physiques et SVT', 'Anglais', 'Histoire-Géographie', 'Autre'];
-const kindLabel = k => (k === 'cours' ? 'Cours' : 'Exercice');
+const SUBJECTS = ['Mathématiques', 'Français', 'Sciences physiques et SVT', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie', 'Autre'];
+const kindLabel = k => (k === 'cours' ? t('Cours') : t('Exercice'));
 const newBld = () => ({ kind: 'cours', title: '', subject: 'Mathématiques', body: '', due: '', ids: null, qs: [], file: null });
 
 function Builder({ kids, onClose, onDone }) {
@@ -27,12 +28,12 @@ function Builder({ kids, onClose, onDone }) {
   async function publish() {
     if (busy) return;
     setErr('');
-    if (!ids.length) { setErr('Choisis au moins un élève.'); return; }
+    if (!ids.length) { setErr(t('Choisis au moins un élève.')); return; }
     const p = { kind: b.kind, title: b.title, subject: b.subject, body: b.body, due: b.due || undefined, studentIds: ids };
     if (b.kind === 'exercice') p.questions = b.qs.map(q => ({ q: q.q, opts: q.opts, ans: q.ans, expl: q.expl }));
     if (b.file) p.file = { name: b.file.name, data: b.file.data };
     setBusy(true);
-    try { await api('POST', '/works', p); await worksStore.load(true); toast('Publié : vos élèves peuvent travailler en ligne.'); onDone(); }
+    try { await api('POST', '/works', p); await worksStore.load(true); toast(t('Publié : vos élèves peuvent travailler en ligne.')); onDone(); }
     catch (e) { setErr(e.message); setBusy(false); }
   }
 
@@ -43,8 +44,8 @@ function Builder({ kids, onClose, onDone }) {
       </div>
       <div className="field"><label htmlFor="b-title">Titre</label><input className="in" id="b-title" maxLength={120} value={b.title} onChange={e => set('title', e.target.value)} placeholder="Ex. Théorème de Pythagore" /></div>
       <div className="field"><label htmlFor="b-sub">Matière</label><select className="in" id="b-sub" value={b.subject} onChange={e => set('subject', e.target.value)}>{SUBJECTS.map(x => <option key={x}>{x}</option>)}</select></div>
-      <div className="field"><label htmlFor="b-body">{b.kind === 'cours' ? 'Contenu du cours' : 'Consigne de l’exercice'}</label><textarea className="in" id="b-body" rows={6} maxLength={8000} value={b.body} onChange={e => set('body', e.target.value)} placeholder={b.kind === 'cours' ? 'Écrivez ici votre leçon, avec des exemples.' : 'Écrivez ici l’énoncé.'} /></div>
-      <FileField id="bfile" label="Document à joindre (facultatif)" file={b.file} onFile={f => set('file', f)} onError={m => toast(m)} />
+      <div className="field"><label htmlFor="b-body">{b.kind === 'cours' ? t('Contenu du cours') : t('Consigne de l’exercice')}</label><textarea className="in" id="b-body" rows={6} maxLength={8000} value={b.body} onChange={e => set('body', e.target.value)} placeholder={b.kind === 'cours' ? t('Écrivez ici votre leçon, avec des exemples.') : t('Écrivez ici l’énoncé.')} /></div>
+      <FileField id="bfile" label={t("Document à joindre (facultatif)")} file={b.file} onFile={f => set('file', f)} onError={m => toast(m)} />
       <div className="field"><label htmlFor="b-due">Pour le (facultatif)</label><input className="in" type="date" id="b-due" value={b.due} onChange={e => set('due', e.target.value)} /></div>
       <div className="field"><label>Destinataires</label>
         {kids.map(k => <label className="check" key={k.studentId}><input type="checkbox" data-a="btarget" checked={ids.includes(k.studentId)} onChange={() => toggle(k.studentId)} /><span>{k.name} <small>{k.matricule || ''}</small></span></label>)}
@@ -58,8 +59,8 @@ function Builder({ kids, onClose, onDone }) {
               <div className="field"><label htmlFor={'bq' + i + 'q'}>Question {i + 1}</label><textarea className="in" id={'bq' + i + 'q'} rows={2} maxLength={300} value={q.q} onChange={e => setQ(i, { q: e.target.value })} /></div>
               {[0, 1, 2, 3].map(o => (
                 <div className="optrow" key={o}>
-                  <button type="button" className={'radio' + (q.ans === o ? ' on' : '')} data-a="bans" data-q={i} data-o={o} aria-pressed={q.ans === o} aria-label={'Bonne réponse : ' + L[o]} onClick={() => setQ(i, { ans: o })}>{q.ans === o ? <IcCheck /> : L[o]}</button>
-                  <input className="in" id={'bq' + i + 'o' + o} maxLength={120} placeholder={'Réponse ' + L[o] + (o > 1 ? ' (facultative)' : '')} value={q.opts[o] || ''} onChange={e => setOpt(i, o, e.target.value)} />
+                  <button type="button" className={'radio' + (q.ans === o ? ' on' : '')} data-a="bans" data-q={i} data-o={o} aria-pressed={q.ans === o} aria-label={t('Bonne réponse : ') + L[o]} onClick={() => setQ(i, { ans: o })}>{q.ans === o ? <IcCheck /> : L[o]}</button>
+                  <input className="in" id={'bq' + i + 'o' + o} maxLength={120} placeholder={t('Réponse ') + L[o] + (o > 1 ? ' (facultative)' : '')} value={q.opts[o] || ''} onChange={e => setOpt(i, o, e.target.value)} />
                 </div>
               ))}
               <div className="field"><label htmlFor={'bq' + i + 'e'}>Explication (facultative)</label><input className="in" id={'bq' + i + 'e'} maxLength={300} value={q.expl || ''} onChange={e => setQ(i, { expl: e.target.value })} /></div>
@@ -82,12 +83,12 @@ function Assign({ kids, reload }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const k = kids[si] || kids[0];
-  const list = topicsOfGrade((k && k.grade) || '3e');
+  const list = topicsOfGrade((k && k.grade) || '3e', k && k.grade ? (k.serie || null) : undefined);
   const chapOk = list.some(t => t.id === chap) ? chap : (list[0] && list[0].id) || '';
   async function assign() {
     if (!k || busy) return;
     setBusy(true);
-    try { await api('POST', '/assign', { studentId: k.studentId, chap: chapOk, note }); setNote(''); await reload(); toast('Devoir envoyé à ' + k.name + '.'); }
+    try { await api('POST', '/assign', { studentId: k.studentId, chap: chapOk, note }); setNote(''); await reload(); toast(tf("Devoir envoyé à {0}.", k.name)); }
     catch (e) { toast(e.message); }
     setBusy(false);
   }
@@ -108,8 +109,8 @@ function Assign({ kids, reload }) {
             {l.map(a => (
               <div className="row2" key={a.id}>
                 <div className="grow"><b>{CHN(a.chap).name}</b><small>{a.note ? a.note + ' · ' : ''}{new Date(a.at).toLocaleDateString('fr-FR')}</small></div>
-                <span className={'st ' + (a.doneAt ? 'ok' : 'todo')}>{a.doneAt ? 'Fait' : 'À faire'}</span>
-                <ConfirmButton label="×" confirmLabel="Sûr ?" aria-label="Supprimer le devoir" data-a="delasg" onConfirm={async () => { try { await api('DELETE', '/assignments/' + a.id); } catch (e) { toast(e.message); } reload(); }} />
+                <span className={'st ' + (a.doneAt ? 'ok' : 'todo')}>{a.doneAt ? t('Fait') : t('À faire')}</span>
+                <ConfirmButton label="×" confirmLabel={t("Sûr ?")} aria-label="Supprimer le devoir" data-a="delasg" onConfirm={async () => { try { await api('DELETE', '/assignments/' + a.id); } catch (e) { toast(e.message); } reload(); }} />
               </div>
             ))}
           </div>
@@ -135,7 +136,7 @@ export function TutorWorks() {
         {works === null ? <p className="sub">Chargement…</p> : works.length ? works.map(w => (
           <button key={w.id} className="chrow" data-a="openwork" onClick={() => nav('/contenus/' + w.id)}>
             <span className="ic">{w.kind === 'cours' ? 'C' : 'E'}</span>
-            <span className="tx"><b>{w.title}</b><small>{w.subject} · {w.targets.map(t => t.name).join(', ')}{w.kind === 'exercice' ? ' · rendus : ' + w.done : ''}</small></span>
+            <span className="tx"><b>{w.title}</b><small>{w.subject} · {w.targets.map(t => t.name).join(', ')}{w.kind === 'exercice' ? t(' · rendus : ') + w.done : ''}</small></span>
             <span className={'kindtag' + (w.kind === 'exercice' ? ' ex' : '')}>{kindLabel(w.kind)}</span>
           </button>
         )) : <p className="sub">Aucun contenu publié pour le moment.</p>}
@@ -151,7 +152,7 @@ function Feedback({ s, onSent }) {
   return (
     <>
       <div className="field" style={{ marginTop: 8 }}><label htmlFor={'fb-' + s.id}>Votre commentaire</label><textarea className="in" id={'fb-' + s.id} rows={2} maxLength={600} value={v} onChange={e => setV(e.target.value)} /></div>
-      <button className="btn sm" data-a="fbsend" onClick={async () => { try { await api('POST', '/submissions/' + s.id + '/feedback', { text: v }); toast('Commentaire envoyé.'); onSent(); } catch (e) { toast(e.message); } }}>Envoyer le commentaire</button>
+      <button className="btn sm" data-a="fbsend" onClick={async () => { try { await api('POST', '/submissions/' + s.id + '/feedback', { text: v }); toast(t('Commentaire envoyé.')); onSent(); } catch (e) { toast(e.message); } }}>Envoyer le commentaire</button>
     </>
   );
 }
@@ -173,7 +174,7 @@ export function TutorWorkDetail() {
       {back}
       <span className={'kindtag' + (w.kind === 'exercice' ? ' ex' : '')}>{kindLabel(w.kind)}</span>
       <h1 style={{ marginTop: 8 }}>{w.title}</h1>
-      <p className="sub">{w.subject}{w.due ? ' · pour le ' + fdate(w.due + 'T12:00:00') : ''} · {w.targets.map(t => t.name).join(', ')}</p>
+      <p className="sub">{w.subject}{w.due ? t(' · pour le ') + fdate(w.due + 'T12:00:00') : ''} · {w.targets.map(t => t.name).join(', ')}</p>
       {w.body || w.hasFile ? <div className="card">{w.body ? <div className="pre">{w.body}</div> : null}{w.hasFile ? <FileLine id={w.fileId} name={w.fileName} /> : null}</div> : null}
       {w.questions.length ? (
         <div className="card"><h2>Questions</h2>
@@ -186,17 +187,17 @@ export function TutorWorkDetail() {
       ) : null}
       {w.kind === 'exercice' ? (
         <div className="card"><h2>Travaux rendus ({w.submissions.length} / {w.targets.length})</h2>
-          {w.targets.map(t => {
-            const s = w.submissions.find(x => x.student && x.student.id === t.id);
-            if (!s) return <div className="row2" key={t.id}><div className="grow"><b>{t.name}</b><small>{t.matricule || ''}</small></div><span className="st todo">Pas rendu</span></div>;
+          {w.targets.map(tg => {
+            const s = w.submissions.find(x => x.student && x.student.id === tg.id);
+            if (!s) return <div className="row2" key={tg.id}><div className="grow"><b>{tg.name}</b><small>{tg.matricule || ''}</small></div><span className="st todo">Pas rendu</span></div>;
             return (
-              <div key={t.id} style={{ borderTop: '1px solid var(--line)', padding: '12px 0' }}>
+              <div key={tg.id} style={{ borderTop: '1px solid var(--line)', padding: '12px 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                  <div><b>{t.name}</b><div className="sm2">{t.matricule || ''} · rendu le {fdate(s.at)} · essai {s.attempts}</div></div>
-                  <span className="st ok">{s.total ? s.score + ' / ' + s.total : 'Rendu'}</span>
+                  <div><b>{tg.name}</b><div className="sm2">{tg.matricule || ''} · rendu le {fdate(s.at)} · essai {s.attempts}</div></div>
+                  <span className="st ok">{s.total ? s.score + ' / ' + s.total : t('Rendu')}</span>
                 </div>
                 {s.text ? <div className="pre" style={{ margin: '8px 0' }}>{s.text}</div> : null}
-                {s.hasFile ? <FileLine id={s.fileId} name={s.fileName} label="Fichier" fallback="travail" /> : null}
+                {s.hasFile ? <FileLine id={s.fileId} name={s.fileName} label={t("Fichier")} fallback="travail" /> : null}
                 <Feedback s={s} onSent={load} />
               </div>
             );
@@ -204,7 +205,7 @@ export function TutorWorkDetail() {
         </div>
       ) : null}
       <div className="card">
-        <ConfirmButton label="Supprimer ce contenu" confirmLabel="Confirmer la suppression" data-a="delwork" onConfirm={async () => { try { await api('DELETE', '/works/' + w.id); toast('Contenu supprimé.'); } catch (e) { toast(e.message); } worksStore.load(true); nav('/contenus'); }} />
+        <ConfirmButton label={t("Supprimer ce contenu")} confirmLabel={t("Confirmer la suppression")} data-a="delwork" onConfirm={async () => { try { await api('DELETE', '/works/' + w.id); toast(t('Contenu supprimé.')); } catch (e) { toast(e.message); } worksStore.load(true); nav('/contenus'); }} />
       </div>
     </>
   );

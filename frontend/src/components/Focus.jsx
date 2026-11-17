@@ -1,20 +1,34 @@
 import React, { useState } from 'react';
-import { GRADES, SUBJECTS, freeId } from '../lib/catalog.js';
+import { GRADES, SUBJECTS, SERIES, serieMode, freeId } from '../lib/catalog.js';
 import { useStudent } from '../context/Student.jsx';
+import { t } from '../lib/i18n.js';
 
 export const COURSE_MAX = 6000;
 
-/* Liste déroulante des classes, du CP à la Terminale. */
-export function GradeSelect({ id, value, onChange, label }) {
+/* Liste déroulante des classes, du CP à la Terminale. Si serie et onSerie sont fournis, une seconde liste (la série du lycée)
+   apparaît dès que la classe en demande une : obligatoire en 1ère et en Terminale, facultative en 2nde. */
+export function GradeSelect({ id, value, onChange, label, serie, onSerie }) {
   const cycles = ['Primaire', 'Collège', 'Lycée'];
+  const mode = onSerie ? serieMode(value) : 'none';
   return (
-    <div className="field">
-      <label htmlFor={id}>{label || 'Ta classe'}</label>
-      <select className="in" id={id} value={value} onChange={e => onChange(e.target.value)}>
-        <option value="" disabled>Choisis ta classe</option>
-        {cycles.map(c => <optgroup key={c} label={c}>{GRADES.filter(g => g.cycle === c).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</optgroup>)}
-      </select>
-    </div>
+    <>
+      <div className="field">
+        <label htmlFor={id}>{label || t('Ta classe')}</label>
+        <select className="in" id={id} value={value} onChange={e => onChange(e.target.value)}>
+          <option value="" disabled>Choisis ta classe</option>
+          {cycles.map(c => <optgroup key={c} label={c}>{GRADES.filter(g => g.cycle === c).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</optgroup>)}
+        </select>
+      </div>
+      {mode !== 'none' ? (
+        <div className="field">
+          <label htmlFor={id + '-serie'}>Ta série{mode === 'optional' ? ' (facultatif en 2nde)' : ''}</label>
+          <select className="in" id={id + '-serie'} value={serie || ''} onChange={e => onSerie(e.target.value)}>
+            <option value="" disabled={mode === 'required'}>{mode === 'required' ? t('Choisis ta série') : t('Pas encore de série')}</option>
+            {SERIES.map(x => <option key={x.id} value={x.id}>{x.id} : {x.name}</option>)}
+          </select>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -46,7 +60,7 @@ export function CourseBox({ value, onChange, aiOn, startOpen }) {
   return (
     <div className="card coursebox">
       <button type="button" className="coursehead" data-a="course-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span><b>Mon cours</b><small>{value ? value.length + ' caractères collés' : 'facultatif : l’IA s’appuie dessus'}</small></span>
+        <span><b>Mon cours</b><small>{value ? value.length + t(' caractères collés') : t('facultatif : l’IA s’appuie dessus')}</small></span>
         <span className="chev" aria-hidden="true">{open ? '−' : '+'}</span>
       </button>
       {open ? (

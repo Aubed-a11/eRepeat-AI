@@ -1,24 +1,25 @@
 services:
   - type: web
-    name: erepeat-api
+    name: erepeat-ai
     runtime: node
-    plan: free
-    rootDir: backend
-    buildCommand: npm install --omit=dev
-    startCommand: npm start
+    plan: starter
+    buildCommand: cd server && npm install --omit=dev
+    startCommand: cd server && npm start
     healthCheckPath: /api/health
+    disk:
+      name: erepeat-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
-      - key: NODE_VERSION
-        value: 22
+      - key: DATA_DIR
+        value: /var/data
       - key: APP_SECRET
         generateValue: true
-      - key: DATABASE_URL
+      - key: GMAIL_USER
         sync: false
-      - key: BREVO_API_KEY
+      - key: GMAIL_APP_PASSWORD
         sync: false
       - key: MAIL_FROM
-        sync: false
-      - key: ALLOWED_ORIGIN
         sync: false

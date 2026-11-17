@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { fdate, ftime, ROLE_LABEL } from '../lib/format.js';
 import { useAuth, useToast } from '../context/App.jsx';
+import { t } from '../lib/i18n.js';
 
 function useBack(fallback) {
   const nav = useNavigate();
@@ -21,25 +22,25 @@ export function Threads() {
     return () => { off = true; };
   }, [refreshUnread]);
   const r = user.role;
-  const h = <><button className="backlink" data-a="msgsback" onClick={back}>Retour</button><h1>Messages</h1><p className="sub">{r === 'student' ? 'Écris à ton répétiteur.' : r === 'tutor' ? 'Écrivez à vos élèves et à leurs parents.' : 'Écrivez au répétiteur de votre enfant.'}</p></>;
+  const h = <><button className="backlink" data-a="msgsback" onClick={back}>Retour</button><h1>Messages</h1><p className="sub">{r === 'student' ? t('Écris à ton répétiteur.') : r === 'tutor' ? t('Écrivez à vos élèves et à leurs parents.') : t('Écrivez au répétiteur de votre enfant.')}</p></>;
   if (threads === null) return <>{h}<div className="card"><p className="sub">Chargement…</p></div></>;
   if (!threads.length) {
     return (
       <>{h}<div className="card"><p>
-        {r === 'student' ? <>Aucun répétiteur n’est encore lié à ton compte. Donne-lui ton matricule <b>{user.matricule || ''}</b>.</> : r === 'tutor' ? 'Ajoutez d’abord un élève avec son matricule.' : 'Le répétiteur de votre enfant apparaîtra ici dès qu’il aura lié l’élève à son compte.'}
+        {r === 'student' ? <>Aucun répétiteur n’est encore lié à ton compte. Donne-lui ton matricule <b>{user.matricule || ''}</b>.</> : r === 'tutor' ? t('Ajoutez d’abord un élève avec son matricule.') : t('Le répétiteur de votre enfant apparaîtra ici dès qu’il aura lié l’élève à son compte.')}
       </p></div></>
     );
   }
   return (
     <>{h}
       <div className="card">
-        {threads.map(t => {
-          const u = t.user;
+        {threads.map(th => {
+          const u = th.user;
           return (
             <button key={u.id} className="thread" data-a="openchat" onClick={() => nav('/messages/' + u.id)}>
               <span className="ic">{u.name.charAt(0).toUpperCase()}</span>
-              <span className="tx"><b>{u.name}</b><small>{ROLE_LABEL[u.role]} · {u.matricule || ''}{t.last ? ' · ' + (t.last.mine ? 'Vous : ' : '') + t.last.text : ''}</small></span>
-              {t.unread ? <span className="badge">{t.unread}</span> : null}
+              <span className="tx"><b>{u.name}</b><small>{ROLE_LABEL[u.role]} · {u.matricule || ''}{th.last ? ' · ' + (th.last.mine ? t('Vous : ') : '') + th.last.text : ''}</small></span>
+              {th.unread ? <span className="badge">{th.unread}</span> : null}
             </button>
           );
         })}

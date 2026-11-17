@@ -9,20 +9,21 @@ import { aiQuestions, aiStatus, hasLocal, localQ } from '../lib/exo.js';
 import { useAuth } from '../context/App.jsx';
 import { useStudent } from '../context/Student.jsx';
 import { Banner, IcCheck, IcClock, MastBar, Ring } from '../components/ui.jsx';
+import { t, isEn, tf } from '../lib/i18n.js';
 
 const LETTERS = 'ABCD';
 
 function buildItems(mode, chap, o) {
   const items = [];
   if (mode === 'diag') {
-    o.diag.forEach(id => { for (let k = 0; k < 2; k++) items.push({ t: 'q', chap: id, ph: 'Diagnostic', nohint: true, diag: true, noretry: true }); });
+    o.diag.forEach(id => { for (let k = 0; k < 2; k++) items.push({ t: 'q', chap: id, ph: t('Diagnostic'), nohint: true, diag: true, noretry: true }); });
   } else if (mode === 'guided') {
-    if (LESSONS[chap] || o.course) items.push({ t: 'lesson', chap, ph: o.course && !LESSONS[chap] ? 'Relire ton cours' : 'Comprendre la notion' });
-    for (let i = 0; i < 3; i++) items.push({ t: 'q', chap, ph: 'Essayer avec un indice' });
-    for (let i = 0; i < 3; i++) items.push({ t: 'q', chap, ph: 'Vérifier ta réponse', nohint: true, noretry: true });
-    for (let i = 0; i < 2; i++) items.push({ t: 'q', chap, ph: 'Exercice personnalisé', boost: true });
+    if (LESSONS[chap] || o.course) items.push({ t: 'lesson', chap, ph: o.course && !LESSONS[chap] ? t('Relire ton cours') : t('Comprendre la notion') });
+    for (let i = 0; i < 3; i++) items.push({ t: 'q', chap, ph: t('Essayer avec un indice') });
+    for (let i = 0; i < 3; i++) items.push({ t: 'q', chap, ph: t('Vérifier ta réponse'), nohint: true, noretry: true });
+    for (let i = 0; i < 2; i++) items.push({ t: 'q', chap, ph: t('Exercice personnalisé'), boost: true });
   } else {
-    for (let i = 0; i < 5; i++) items.push({ t: 'q', chap, ph: 'Entraînement libre' });
+    for (let i = 0; i < 5; i++) items.push({ t: 'q', chap, ph: t('Entraînement libre') });
   }
   return items;
 }
@@ -74,7 +75,7 @@ export default function Session() {
     try {
       const on = await aiStatus();
       const ids = aiTopics(sess).filter(id => on || !hasLocal(id));
-      if (!on && ids.length) throw new Error('Les exercices de ce sujet sont préparés par l’IA, qui n’est pas encore activée.');
+      if (!on && ids.length) throw new Error(t('Les exercices de ce sujet sont préparés par l’IA, qui n’est pas encore activée.'));
       const jobs = ids.map(async id => {
         const t = CHN(id), n = sess.items.filter(x => x.t === 'q' && x.chap === id).length;
         const level = sess.mode === 'diag' ? 2 : levelFor(S, id);
@@ -93,12 +94,12 @@ export default function Session() {
         if (sess.mode === 'diag') sess.diagNeed[id] = Math.min(2, have);
         for (let k = keep.length - 1; k >= 0 && extra > 0; k--) if (keep[k].t === 'q' && keep[k].chap === id) { keep.splice(k, 1); extra--; }
       });
-      if (!keep.some(x => x.t === 'q')) throw lastErr || new Error('Aucun exercice disponible.');
+      if (!keep.some(x => x.t === 'q')) throw lastErr || new Error(t('Aucun exercice disponible.'));
       sess.items = keep;
       h.cur = makeCur(sess, S);
       setPrep(null);
     } catch (e) {
-      setPrep({ state: 'error', msg: (e && e.message) || 'Les exercices n’ont pas pu être préparés. Réessaie.' });
+      setPrep({ state: 'error', msg: (e && e.message) || t('Les exercices n’ont pas pu être préparés. Réessaie.') });
     }
   }
   useEffect(() => {
@@ -132,7 +133,7 @@ export default function Session() {
           ) : (
             <>
               <h2>Je prépare tes exercices…</h2>
-              <p className="sub">{gradeName(user.grade)} · {(CHN(sess.chap).subjName || '')}{sess.topicName ? ' · ' + sess.topicName : ''}</p>
+              <p className="sub">{gradeName(user.grade)} · {(CHN(sess.chap).subjName || '')}{sess.topicName ? ' · ' + t(sess.topicName) : ''}</p>
               <span className="dots"><span /><span /><span /></span>
               <p className="note">L’IA écrit les exercices, puis chacun est vérifié une seconde fois avant de t’être montré. Cela peut prendre une vingtaine de secondes.</p>
             </>
@@ -158,13 +159,13 @@ export default function Session() {
   }
   function check() {
     const cur = h.cur, q = cur.q, it = cur.it;
-    if (cur.pick === null) { setToastMsg('Choisis une réponse avant de vérifier.'); return; }
+    if (cur.pick === null) { setToastMsg(t('Choisis une réponse avant de vérifier.')); return; }
     setToastMsg('');
-    if (cur.pick === q.ans) { cur.done = true; cur.msg = { k: 'ok', t: cur.tries === 0 && cur.hints === 0 ? 'Exact, bravo !' : 'Exact !', b: q.expl }; record(true); }
+    if (cur.pick === q.ans) { cur.done = true; cur.msg = { k: 'ok', t: cur.tries === 0 && cur.hints === 0 ? t('Exact, bravo !') : t('Exact !'), b: q.expl }; record(true); }
     else {
       cur.tries++; cur.wrong[cur.pick] = true; const tg = q.tags[cur.pick];
-      if (it.noretry || cur.tries >= 2) { cur.done = true; cur.msg = { k: 'no', t: TAGS[tg] + (it.diag ? '' : ' · voici la solution'), b: (it.diag ? '' : q.whys[cur.pick] + ' ') + q.expl }; record(false); }
-      else { cur.msg = { k: 'no', t: TAGS[tg], b: q.whys[cur.pick] + ' Reprends l’indice et essaie encore.' }; if (cur.hints < 1) cur.hints = 1; }
+      if (it.noretry || cur.tries >= 2) { cur.done = true; cur.msg = { k: 'no', t: TAGS[tg] + (it.diag ? '' : t(' · voici la solution')), b: (it.diag ? '' : q.whys[cur.pick] + ' ') + q.expl }; record(false); }
+      else { cur.msg = { k: 'no', t: TAGS[tg], b: q.whys[cur.pick] + t(' Reprends l’indice et essaie encore.') }; if (cur.hints < 1) cur.hints = 1; }
       cur.pick = null;
     }
     rerender();
@@ -188,9 +189,9 @@ export default function Session() {
   async function explain() {
     const c = h.cur, q = c.q; c.ai = '…'; rerender();
     const prompt = 'Exercice : ' + q.q + ' ' + q.sub + '\nChoix proposés : ' + q.opts.join(' | ') + '\nL’élève a eu du mal. Explique autrement la méthode, avec un exemple de la vie courante au Bénin, en 5 lignes maximum. ' + (c.done ? 'La solution est : ' + q.opts[q.ans] + '.' : 'Ne donne pas encore la réponse finale.');
-    const t = CHN(c.it.chap);
-    try { c.ai = await askAI([{ role: 'user', content: prompt }], { subjName: t.subjName, topic: c.it.chap === sess.chap && sess.topicName ? sess.topicName : t.name, course: c.it.chap === sess.chap ? sess.course : '' }); }
-    catch (e) { c.ai = q.hints[Math.min(c.hints, 2)] + ' Pour t’entraîner, refais le calcul pas à pas sur un exemple plus simple.'; }
+    const cn = CHN(c.it.chap);
+    try { c.ai = await askAI([{ role: 'user', content: prompt }], { subjName: cn.subjName, topic: c.it.chap === sess.chap && sess.topicName ? sess.topicName : cn.name, course: c.it.chap === sess.chap ? sess.course : '' }); }
+    catch (e) { c.ai = q.hints[Math.min(c.hints, 2)] + t(' Pour t’entraîner, refais le calcul pas à pas sur un exemple plus simple.'); }
     rerender();
   }
 
@@ -200,7 +201,7 @@ export default function Session() {
     <>
       <div className="exhead">
         <button className="back" data-a="quit" aria-label="Quitter la séance" onClick={quit}>Quitter</button>
-        <h2>{sess.mode === 'diag' ? 'Diagnostic' : 'Exercice de Révision'}</h2>
+        <h2>{sess.mode === 'diag' ? t('Diagnostic') : t('Exercice de Révision')}</h2>
         <span className="timechip"><IcClock />{left} min</span>
       </div>
       <div className="sesstop"><span className="schip">{ch.subjName}</span><span className="phase">{it.ph}</span><span className="sub">{Math.min(sess.i + 1, n)} / {n}</span></div>
@@ -273,11 +274,11 @@ export default function Session() {
           ) : (
             <>
               <button className="btn ghost" data-a="explain" onClick={explain}>Explique autrement</button>
-              <button className="btn big" data-a="next" onClick={next}>{sess.i >= sess.items.length - 1 ? 'Voir mon bilan' : 'Suivant'}</button>
+              <button className="btn big" data-a="next" onClick={next}>{sess.i >= sess.items.length - 1 ? t('Voir mon bilan') : t('Suivant')}</button>
             </>
           )}
         </div>
-        <p className="note">{it.diag ? 'Diagnostic : pas d’indice, pour mesurer ton niveau réel.' : 'Vérifie les notions importantes avec ton répétiteur.'}</p>
+        <p className="note">{it.diag ? t('Diagnostic : pas d’indice, pour mesurer ton niveau réel.') : t('Vérifie les notions importantes avec ton répétiteur.')}</p>
       </div>
     </>
   );
@@ -292,24 +293,24 @@ function Bilan({ sess, S, onQuit, onStart }) {
   return (
     <>
       <div className="qbox res">
-        <div className="eyebrow" style={{ marginBottom: 12 }}>{s.mode === 'diag' ? 'Diagnostic terminé' : 'Séance terminée'}</div>
+        <div className="eyebrow" style={{ marginBottom: 12 }}>{s.mode === 'diag' ? t('Diagnostic terminé') : t('Séance terminée')}</div>
         <Ring p={pc} size={150} sub={s.ok + ' / ' + s.n} />
-        <p className="sub" style={{ marginTop: 10 }}>{s.mode === 'diag' ? 'Ton premier bilan est prêt.' : 'bonnes réponses' + (s.hints ? ', ' + s.hints + ' indice' + (s.hints > 1 ? 's' : '') + ' utilisé' + (s.hints > 1 ? 's' : '') : '')}</p>
+        <p className="sub" style={{ marginTop: 10 }}>{s.mode === 'diag' ? t('Ton premier bilan est prêt.') : t('bonnes réponses') + (s.hints ? (isEn ? ', ' + s.hints + ' hint' + (s.hints > 1 ? 's' : '') + ' used' : ', ' + s.hints + ' indice' + (s.hints > 1 ? 's' : '') + ' utilisé' + (s.hints > 1 ? 's' : '')) : '')}</p>
         <Banner p={pc} />
       </div>
       {s.mode === 'diag' ? (
         <div className="card"><h2>Ton niveau par sujet</h2>
-          {sess.items.filter((x, k, a) => a.findIndex(y => y.chap === x.chap) === k).map(x => CHN(x.chap)).map(c => { const p = P(S, c.id) || 0; const l = p >= .7 ? 'Solide' : p >= .45 ? 'À consolider' : 'À renforcer'; return (
+          {sess.items.filter((x, k, a) => a.findIndex(y => y.chap === x.chap) === k).map(x => CHN(x.chap)).map(c => { const p = P(S, c.id) || 0; const l = p >= .7 ? t('Solide') : p >= .45 ? t('À consolider') : t('À renforcer'); return (
             <div className="chrow" key={c.id}><span className="ic">{c.ic}</span><span className="tx"><b>{c.name}</b><small>{l}</small><MastBar value={p} /></span><span className="pct">{Math.round(p * 100)}%</span></div>
           ); })}
         </div>
       ) : null}
       <div className="card point"><h2>Ce que j’ai remarqué</h2>
-        <p>{tk ? 'Tes erreurs étaient surtout de type « ' + TAGS[tk].toLowerCase() + ' ». Je te proposerai des exercices pour ce point.' : 'Aucune erreur marquante sur cette séance.'}</p>
+        <p>{tk ? tf("Tes erreurs étaient surtout de type « {0} ». Je te proposerai des exercices pour ce point.", TAGS[tk].toLowerCase()) : t('Aucune erreur marquante sur cette séance.')}</p>
         <span className="tag">Analyse automatique de tes réponses</span>
       </div>
       <div className="actions">
-        <button className="btn" data-a={r.chap ? 'guided' : 'diag'} data-c={r.chap || ''} onClick={() => onStart('guided', r.chap)}>{r.chap ? 'Séance suivante : ' + CHN(r.chap).name : 'Choisir un sujet'}</button>
+        <button className="btn" data-a={r.chap ? 'guided' : 'diag'} data-c={r.chap || ''} onClick={() => onStart('guided', r.chap)}>{r.chap ? t('Séance suivante : ') + t(CHN(r.chap).name) : t('Choisir un sujet')}</button>
         <button className="btn ghost" data-a="quit" onClick={onQuit}>Terminer</button>
       </div>
     </>

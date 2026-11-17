@@ -1,6 +1,7 @@
 /* État de l'élève : maîtrise par chapitre, historique, séances. Enregistré sur l'appareil, puis envoyé au serveur. */
 import { TAGS } from './content.js';
 import { CHN, SUBJECTS, freeId, topicsOfGrade } from './catalog.js';
+import { t, tf } from '../lib/i18n.js';
 
 export const emptyFocus = () => ({ subj: 'm', tid: '', topic: '', course: '' });
 export const emptyState = () => ({ diag: false, mastery: {}, hist: [], done: [], chat: [], focus: emptyFocus() });
@@ -44,12 +45,12 @@ export function globalPct(s, grade) {
 }
 export function reco(s, name, grade) {
   const rk = ranked(s, grade);
-  if (!rk.length) return { chap: null, text: 'Commence par un diagnostic dans la matière de ton choix, ' + name + '. Il me permet de repérer tes points forts et ce qu’il faut renforcer.', reason: 'Aucun résultat pour le moment : le diagnostic sert de point de départ.' };
-  const w = rk[0], p = Math.round(P(s, w.id) * 100), t = topTag(s, w.id) || topTag(s);
+  if (!rk.length) return { chap: null, text: tf("Commence par un diagnostic dans la matière de ton choix, {0}. Il me permet de repérer tes points forts et ce qu’il faut renforcer.", name), reason: t('Aucun résultat pour le moment : le diagnostic sert de point de départ.') };
+  const w = rk[0], p = Math.round(P(s, w.id) * 100), tg = topTag(s, w.id) || topTag(s);
   return {
     chap: w.id,
-    text: 'Aujourd’hui, travaille « ' + w.name + ' » : tu maîtrises ' + p + ' % de ce sujet.' + (t ? ' Des erreurs de type « ' + TAGS[t].toLowerCase() + ' » ont été repérées dans tes derniers exercices.' : ''),
-    reason: 'Ce sujet a le niveau de maîtrise le plus bas parmi ceux que tu as déjà travaillés' + (t ? ', et c’est là que reviennent le plus tes erreurs « ' + TAGS[t].toLowerCase() + ' ».' : '.')
+    text: tf("Aujourd’hui, travaille « {0} » : tu maîtrises {1} % de ce sujet.", w.name, p) + (tg ? ' ' + tf("Des erreurs de type « {0} » ont été repérées dans tes derniers exercices.", TAGS[tg].toLowerCase()) : ''),
+    reason: t('Ce sujet a le niveau de maîtrise le plus bas parmi ceux que tu as déjà travaillés') + (tg ? tf(", et c’est là que reviennent le plus tes erreurs de type « {0} ».", TAGS[tg].toLowerCase()) : '.')
   };
 }
 /* Moyenne de maîtrise, tous sujets confondus (vues du parent et du répétiteur). */

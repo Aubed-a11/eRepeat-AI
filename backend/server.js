@@ -15,6 +15,7 @@ const path = require('path');
 const { promisify } = require('util');
 const scrypt = promisify(crypto.scrypt);
 const AI = require('./ai');
+const I18N = require('./i18n');
 
 /* Lecture facultative du fichier .env (sans dépendance) */
 try {
@@ -117,7 +118,11 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const hmac = s => crypto.createHmac('sha256', SECRET).update(s).digest('hex');
 const safeEq = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const mask = e => { const [u, d] = e.split('@'); return u.slice(0, 2) + '***@' + d; };
-const pub = u => { const o = { id: u.id, role: u.role, name: u.name, email: u.email, matricule: u.matricule }; if (u.role === 'student') o.grade = u.grade || null; return o; };
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const isAdmin = u => !!u && !!u.verified && ADMIN_EMAILS.includes(u.email);
+const needAdmin = (req, res, next) => isAdmin(req.user) ? next() : fail(res, 403, 'admin', 'Réservé à l’équipe eRepeat AI.');
+const pub = u => { const o = { id: u.id, role: u.role, name: u.name, email: u.email, matricule: u.matricule }; if (u.role === 'student') { o.grade = u.grade || null; o.serie = u.serie || null; o.project = u.project || null; }
+  o.lang = u.lang || 'fr'; if (isAdmin(u)) o.admin = true; return o; };
 const byEmail = e => Object.values(db.users).find(u => u.email === e);
 
 async function hashPw(pw) { const salt = crypto.randomBytes(16); const k = await scrypt(pw, salt, 64); return salt.toString('hex') + ':' + k.toString('hex'); }
@@ -151,26 +156,16 @@ function ensureMat(u) { if (!u.matricule || !u.matricule.startsWith(PFX[u.role] 
 
 /* ---------- E-mail ---------- */
 async function sendCode(u, code, reset) {
-  const tu = u.role === 'student';
-  const what = reset ? (tu ? 'changer ton mot de passe' : 'changer votre mot de passe') : (tu ? 'valider ton compte' : 'valider votre compte');
-  const ignore = reset ? (tu ? 'Si tu n’as rien demandé, ignore ce message : ton mot de passe ne change pas.' : 'Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.') : (tu ? 'Si tu n’as pas créé de compte, ignore ce message.' : 'Si vous n’avez pas créé de compte, ignorez ce message.');
-  const subject = (tu ? 'Ton code eRepeat AI : ' : 'Votre code eRepeat AI : ') + code;
-  const text = [
-    'Bonjour ' + u.name + ',', '',
-    (tu ? 'Voici ton code pour ' : 'Voici votre code pour ') + what + ' sur eRepeat AI :', '',
-    '    ' + code, '',
-    'Il est valable 10 minutes.',
-    ignore, '',
-    'L’équipe eRepeat AI'
-  ].join('\n');
+  const m = I18N.codeMail(u.lang === 'en' ? 'en' : 'fr', { name: u.name, code, reset, tu: u.role === 'student' });
+  const subject = m.subject, text = m.lines.join('\n');
   const html = '<div style="font-family:Arial,sans-serif;color:#0f1e45;max-width:480px;margin:auto;padding:24px">' +
     '<h2 style="color:#02215a;margin:0 0 4px">eRepeat <span style="color:#609dee">AI</span></h2>' +
-    '<p style="color:#5b6a90;margin:0 0 20px;font-style:italic">Apprendre • Répéter • Réussir</p>' +
-    '<p>Bonjour ' + esc(u.name) + ',</p>' +
-    '<p>' + (tu ? 'Voici ton code pour ' : 'Voici votre code pour ') + what + ' :</p>' +
+    '<p style="color:#5b6a90;margin:0 0 20px;font-style:italic">' + m.tagline + '</p>' +
+    '<p>' + m.hello + ' ' + esc(u.name) + ',</p>' +
+    '<p>' + m.intro + '</p>' +
     '<p style="font-size:34px;letter-spacing:8px;font-weight:700;background:#e3ebfd;border-radius:12px;padding:14px 0;text-align:center;color:#0c51dd">' + code + '</p>' +
-    '<p>Il est valable 10 minutes.</p>' +
-    '<p style="color:#5b6a90;font-size:13px">' + ignore + '</p></div>';
+    '<p>' + m.valid + '</p>' +
+    '<p style="color:#5b6a90;font-size:13px">' + m.ignore + '</p></div>';
   if (!MAIL.t) { console.log('[e-mail simulé] à ' + u.email + ' : ' + subject); return; }
   await MAIL.t.sendMail({ from: MAIL.from, to: u.email, subject, text, html });
 }
@@ -198,10 +193,12 @@ async function issueCode(u, reset) {
 
 /* ---------- Application Express ---------- */
 const app = express();
+app.use((req, res, next) => { req.lang = I18N.norm(req.get('x-lang')); req.langGiven = !!req.get('x-lang'); next(); });
+
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 const BIG = ['/api/works', '/api/submit'];
-app.use(BIG, (req, res, next) => (req.method === 'POST' && !req.headers.authorization ? res.status(401).json({ error: 'auth', message: 'Connexion requise.' }) : next()), express.json({ limit: '6mb' }));
+app.use(BIG, (req, res, next) => (req.method === 'POST' && !req.headers.authorization ? res.status(401).json({ error: 'auth', message: I18N.tr('Connexion requise.', req.lang) }) : next()), express.json({ limit: '6mb' }));
 app.use(express.json({ limit: '60kb' }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -211,14 +208,15 @@ app.use((req, res, next) => {
   if (req.headers.origin && (ALLOW_ANY || ALLOWED_ORIGINS.includes(req.headers.origin))) {
     res.setHeader('Access-Control-Allow-Origin', ALLOW_ANY ? '*' : req.headers.origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Lang');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
-const fail = (res, status, error, message) => res.status(status).json({ error, message });
+/* Langue de la requête : en-tête X-Lang (fr par défaut). */
+const fail = (res, status, error, message) => res.status(status).json({ error, message: I18N.tr(message, res.req && res.req.lang) });
 const ip = req => req.ip || 'x';
 
 function auth(req, res, next) {
@@ -242,20 +240,22 @@ function newSession(u) {
 app.get('/api/health', (req, res) => res.json({ ok: true, mail: MAIL.mode, ai: AI.enabled() }));
 
 app.post('/api/signup', wrap(async (req, res) => {
-  if (!limit('su:' + ip(req), 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
+  if (!limit('su:' + ip(req), +process.env.SIGNUP_PER_HOUR || 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
   const b = req.body || {};
   const role = b.role, email = lower(b.email), name = clean(b.name, 40), pw = String(b.password || '');
   if (!ROLES.includes(role)) return fail(res, 400, 'role', 'Choisis ton type de compte.');
   if (name.length < 2) return fail(res, 400, 'name', 'Écris ton prénom (2 lettres au moins).');
   if (!validEmail(email)) return fail(res, 400, 'email', 'Adresse e-mail invalide.');
   if (role === 'student' && !AI.validGrade(b.grade)) return fail(res, 400, 'grade', 'Choisis ta classe.');
+  const sc = role === 'student' ? AI.checkSerie(b.grade, b.serie) : { ok: true, serie: null };
+  if (!sc.ok) return fail(res, 400, 'serie', 'Choisis ta série.');
   if (pw.length < 8 || pw.length > 72) return fail(res, 400, 'password', 'Le mot de passe doit contenir au moins 8 caractères.');
   if (b.consent !== true) return fail(res, 400, 'consent', 'Accepte les conditions pour créer ton compte.');
   let u = byEmail(email);
   if (u && u.verified) return fail(res, 409, 'email_used', 'Cette adresse e-mail a déjà un compte. Connecte-toi.');
   if (!u) { u = { id: crypto.randomUUID(), email, createdAt: now(), verified: false }; db.users[u.id] = u; }
-  u.role = role; u.name = name; u.passHash = await hashPw(pw);
-  if (role === 'student') u.grade = b.grade; else delete u.grade;
+  u.role = role; u.name = name; u.passHash = await hashPw(pw); u.lang = req.lang;
+  if (role === 'student') { u.grade = b.grade; if (sc.serie) u.serie = sc.serie; else delete u.serie; } else { delete u.grade; delete u.serie; }
   ensureMat(u);
   save();
   const r = await issueCode(u);
@@ -269,6 +269,7 @@ app.post('/api/resend', wrap(async (req, res) => {
   if (!limit('rs:' + ip(req), 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de demandes. Réessaie plus tard.');
   const u = byEmail(email);
   if (u && !u.verified) {
+    if (req.langGiven) u.lang = req.lang;
     const r = await issueCode(u);
     if (r.fail) return fail(res, 502, 'mail_failed', 'L’e-mail n’a pas pu être envoyé. Réessaie dans un instant.');
     if (r.wait) return res.json({ ok: true, wait: r.wait });
@@ -295,6 +296,7 @@ app.post('/api/forgot', wrap(async (req, res) => {
   if (!limit('fg:' + ip(req), 15, 3600e3) || !limit('fe:' + email, 5, 3600e3)) return fail(res, 429, 'rate', 'Trop de demandes. Réessaie plus tard.');
   const u = byEmail(email);
   if (u && u.verified) {
+    if (req.langGiven) u.lang = req.lang;
     const r = await issueCode(u, true);
     if (r.fail) return fail(res, 502, 'mail_failed', 'L’e-mail n’a pas pu être envoyé. Réessaie dans un instant.');
   }
@@ -336,13 +338,28 @@ function linkedAdults(studentId) {
 app.get('/api/me', auth, (req, res) => {
   const u = req.user, out = { user: pub(u) };
   if (u.role === 'student') out.linked = linkedAdults(u.id);
+  if (u.role === 'tutor') { const p = db.tutorProfiles[u.id]; out.listing = p ? p.listing : 'none'; }
   res.json(out);
 });
 
+app.put('/api/lang', auth, (req, res) => { req.user.lang = I18N.norm((req.body || {}).lang); save(); res.json({ user: pub(req.user) }); });
 app.put('/api/me', auth, need('student'), (req, res) => {
   const g = (req.body || {}).grade;
   if (!AI.validGrade(g)) return fail(res, 400, 'grade', 'Choisis ta classe.');
-  req.user.grade = g; save();
+  const sc = AI.checkSerie(g, (req.body || {}).serie);
+  if (!sc.ok) return fail(res, 400, 'serie', 'Choisis ta série.');
+  req.user.grade = g;
+  if (sc.serie) req.user.serie = sc.serie; else delete req.user.serie;
+  save();
+  res.json({ user: pub(req.user) });
+});
+
+/* Projet de vie : ce que l'élève veut devenir ou réussir. Il motive le coach et est visible des adultes liés. */
+app.put('/api/project', auth, need('student'), (req, res) => {
+  const b = req.body || {}, goal = clean(b.goal, 120), why = clean(b.why, 240);
+  if (!goal) { delete req.user.project; save(); return res.json({ user: pub(req.user) }); }
+  if (goal.length < 3) return fail(res, 400, 'goal', 'Décris ton projet en quelques mots (3 lettres au moins).');
+  req.user.project = { goal, why, at: now() }; save();
   res.json({ user: pub(req.user) });
 });
 
@@ -352,7 +369,9 @@ app.delete('/api/me', auth, wrap(async (req, res) => {
   db.links = db.links.filter(l => l.studentId !== u.id && l.adultId !== u.id);
   db.assignments = db.assignments.filter(a => a.studentId !== u.id && a.tutorId !== u.id);
   purgeUserContent(u);
-  delete db.progress[u.id]; delete db.codes[u.id];
+  delete db.progress[u.id]; delete db.codes[u.id]; delete db.tutorProfiles[u.id];
+  db.reviews = db.reviews.filter(r => r.tutorId !== u.id && r.parentId !== u.id);
+  db.requests = db.requests.filter(r => r.tutorId !== u.id && r.parentId !== u.id);
   for (const [k, s] of Object.entries(db.sessions)) if (s.userId === u.id) delete db.sessions[k];
   delete db.users[u.id]; save();
   res.json({ ok: true });
@@ -404,7 +423,7 @@ app.post('/api/exercises', auth, need('student'), wrap(async (req, res) => {
   if (topic.length < 2) return fail(res, 400, 'topic', 'Indique le sujet à travailler.');
   const level = Math.max(1, Math.min(3, Math.round(+b.level) || 2)), n = Math.max(1, Math.min(8, Math.round(+b.n) || 5));
   if (!aiGate(req, res, 'ex:', 30, 2)) return;
-  try { res.json(await AI.exercises({ grade, subject: b.subject, topic, level, n, course: courseText(b.course) })); }
+  try { res.json(await AI.exercises({ lang: req.lang, grade, serie: AI.serieMode(grade) === 'none' ? null : req.user.serie || null, subject: b.subject, topic, level, n, course: courseText(b.course) })); }
   catch (e) { aiFail(res, e); }
 }));
 
@@ -415,7 +434,7 @@ app.post('/api/coach', auth, need('student'), wrap(async (req, res) => {
   const grade = AI.validGrade(b.grade) ? b.grade : req.user.grade;
   if (!aiGate(req, res, 'co:', 80, 1)) return;
   try {
-    const text = await AI.coach({ name: req.user.name, grade, subject: SUBJECT_LIST.includes(b.subject) ? b.subject : '', topic: AI.str(b.topic, 100), course: courseText(b.course), messages });
+    const text = await AI.coach({ lang: req.lang, name: req.user.name, grade, serie: AI.serieMode(grade) === 'none' ? null : req.user.serie || null, project: req.user.project || null, subject: SUBJECT_LIST.includes(b.subject) ? b.subject : '', topic: AI.str(b.topic, 100), course: courseText(b.course), messages });
     res.json({ text });
   } catch (e) { aiFail(res, e); }
 }));
@@ -429,6 +448,7 @@ function summarize(p) {
 }
 
 /* ----- Liaison parent / répétiteur avec un élève ----- */
+const MAX_PARENTS = 2, MAX_TUTORS = 6;   // par élève ; un parent ou un répétiteur peut suivre autant d'élèves qu'il veut
 app.post('/api/link', auth, need(['parent', 'tutor']), (req, res) => {
   if (!limit('lk:' + req.user.id, 15, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
   let raw = String((req.body || {}).matricule || (req.body || {}).code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -437,25 +457,55 @@ app.post('/api/link', auth, need(['parent', 'tutor']), (req, res) => {
   const s = raw.length === 8 && Object.values(db.users).find(u => u.role === 'student' && u.verified && u.matricule === code);
   if (!s) return fail(res, 404, 'code', 'Matricule introuvable. Vérifie-le avec l’élève (format EL-XXXX-XXXX).');
   if (db.links.some(l => l.studentId === s.id && l.adultId === req.user.id)) return fail(res, 409, 'exists', 'Cet élève est déjà dans ta liste.');
+  const same = db.links.filter(l => l.studentId === s.id && (db.users[l.adultId] || {}).role === req.user.role).length;
+  if (req.user.role === 'parent' && same >= MAX_PARENTS) return fail(res, 409, 'full', 'Cet élève est déjà suivi par ' + MAX_PARENTS + ' parents : c’est le maximum.');
+  if (req.user.role === 'tutor' && same >= MAX_TUTORS) return fail(res, 409, 'full', 'Cet élève a déjà ' + MAX_TUTORS + ' répétiteurs : c’est le maximum.');
   db.links.push({ id: crypto.randomUUID(), studentId: s.id, adultId: req.user.id, at: now() });
   save();
   res.json({ ok: true, student: s.name });
 });
 app.delete('/api/link/:id', auth, (req, res) => {
-  const i = db.links.findIndex(l => l.id === req.params.id && (l.studentId === req.user.id || l.adultId === req.user.id));
+  const i = db.links.findIndex(l => l.id === req.params.id && (l.studentId === req.user.id || l.adultId === req.user.id || (req.user.role === 'parent' && db.links.some(x => x.adultId === req.user.id && x.studentId === l.studentId))));
   if (i < 0) return fail(res, 404, 'link', 'Liaison introuvable.');
-  const l = db.links[i]; db.links.splice(i, 1);
+  const l = db.links[i], who = (db.users[l.adultId] || {}).role;
+  /* Qui peut retirer qui : un adulte se retire lui-même ; l'élève retire un parent mais jamais un répétiteur ; un parent retire un répétiteur de son enfant. */
+  const allowed = l.adultId === req.user.id || (req.user.role === 'student' && who === 'parent') || (req.user.role === 'parent' && who === 'tutor');
+  if (!allowed) return fail(res, 403, 'forbidden', req.user.role === 'student' ? 'Seul un de tes parents, ou le répétiteur lui-même, peut retirer un répétiteur.' : 'Seule la personne concernée peut se retirer.');
+  db.links.splice(i, 1);
   db.assignments = db.assignments.filter(a => !(a.studentId === l.studentId && a.tutorId === l.adultId));
   dropStudentFromTutor(l.adultId, l.studentId);
   save(); res.json({ ok: true });
 });
+/* ----- Suivi par le parent : alertes (travail non rendu, échéances, inactivité) ----- */
+const beninToday = () => new Date(now() + 3600e3).toISOString().slice(0, 10);   // le Bénin est à UTC+1
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const IDLE_DAYS = 4;
+function alertsFor(s, tid, summary, linkedAt) {
+  const today = beninToday(), soon = addDays(today, 2), out = [];
+  db.works.filter(w => w.kind === 'exercice' && w.studentIds.includes(s.id) && (!tid || w.tutorId === tid) && w.due).forEach(w => {
+    if (subOf(w.id, s.id)) return;
+    if (w.due < today) out.push({ type: 'work_late', level: 'high', id: w.id, title: w.title, kind: w.kind, due: w.due });
+    else if (w.due <= soon) out.push({ type: 'work_soon', level: 'info', id: w.id, title: w.title, kind: w.kind, due: w.due });
+  });
+  db.assignments.filter(a => a.studentId === s.id && !a.doneAt && (!tid || a.tutorId === tid)).forEach(a => {
+    if (a.due ? a.due < today : now() - a.at > 3 * 864e5) out.push({ type: 'assignment_late', level: 'high', id: a.id, chap: a.chap, due: a.due || null, since: a.at });
+    else if (a.due && a.due <= soon) out.push({ type: 'assignment_soon', level: 'info', id: a.id, chap: a.chap, due: a.due });
+  });
+  const last = summary && summary.last ? summary.last : 0, idle = Math.floor((now() - (last || linkedAt || now())) / 864e5);
+  if (idle >= IDLE_DAYS) out.push({ type: 'inactive', level: idle >= 7 ? 'high' : 'warn', days: idle, never: !last });
+  const rank = { high: 0, warn: 1, info: 2 };
+  return out.sort((a, b) => rank[a.level] - rank[b.level]);
+}
 app.get('/api/children', auth, need(['parent', 'tutor']), (req, res) => {
   const list = db.links.filter(l => l.adultId === req.user.id).map(l => {
     const s = db.users[l.studentId]; if (!s) return null;
     const o = { linkId: l.id, studentId: s.id, name: s.name, summary: summarize(db.progress[s.id]) };
-    o.matricule = s.matricule; o.grade = s.grade || null;
+    o.matricule = s.matricule; o.grade = s.grade || null; o.serie = s.serie || null; o.project = s.project || null;
     o.works = worksFor(s.id, req.user.role === 'tutor' ? req.user.id : null);
-    if (req.user.role === 'tutor') o.assignments = db.assignments.filter(a => a.tutorId === req.user.id && a.studentId === s.id).map(a => ({ id: a.id, chap: a.chap, note: a.note, at: a.at, doneAt: a.doneAt }));
+    o.alerts = alertsFor(s, req.user.role === 'tutor' ? req.user.id : null, o.summary, l.at);
+    if (req.user.role === 'parent') o.assignments = db.assignments.filter(a => a.studentId === s.id).sort((a, b) => b.at - a.at).slice(0, 30).map(a => ({ id: a.id, chap: a.chap, note: a.note, at: a.at, doneAt: a.doneAt, due: a.due || null, tutor: (db.users[a.tutorId] || {}).name || '' }));
+    if (req.user.role === 'parent') o.tutors = db.links.filter(x => x.studentId === s.id && (db.users[x.adultId] || {}).role === 'tutor').map(x => ({ linkId: x.id, id: x.adultId, name: db.users[x.adultId].name, matricule: db.users[x.adultId].matricule }));
+    if (req.user.role === 'tutor') o.assignments = db.assignments.filter(a => a.tutorId === req.user.id && a.studentId === s.id).map(a => ({ id: a.id, chap: a.chap, note: a.note, at: a.at, doneAt: a.doneAt, due: a.due || null }));
     return o;
   }).filter(Boolean);
   res.json({ children: list });
@@ -466,7 +516,7 @@ app.post('/api/assign', auth, need('tutor'), (req, res) => {
   const b = req.body || {};
   if (!isTopic(b.chap)) return fail(res, 400, 'chap', 'Chapitre invalide.');
   if (!db.links.some(l => l.adultId === req.user.id && l.studentId === b.studentId)) return fail(res, 403, 'link', 'Cet élève n’est pas dans ta liste.');
-  const a = { id: crypto.randomUUID(), tutorId: req.user.id, studentId: b.studentId, chap: b.chap, note: clean(b.note, 200), at: now(), doneAt: null };
+  const a = { id: crypto.randomUUID(), tutorId: req.user.id, studentId: b.studentId, chap: b.chap, note: clean(b.note, 200), at: now(), doneAt: null, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null };
   db.assignments.push(a); save();
   res.json({ ok: true, id: a.id });
 });
@@ -476,7 +526,7 @@ app.delete('/api/assignments/:id', auth, need('tutor'), (req, res) => {
   save(); res.json({ ok: db.assignments.length < n });
 });
 app.get('/api/assignments', auth, need('student'), (req, res) => {
-  res.json({ assignments: db.assignments.filter(a => a.studentId === req.user.id).map(a => ({ id: a.id, chap: a.chap, note: a.note, at: a.at, doneAt: a.doneAt, tutor: (db.users[a.tutorId] || {}).name || '' })) });
+  res.json({ assignments: db.assignments.filter(a => a.studentId === req.user.id).map(a => ({ id: a.id, chap: a.chap, note: a.note, at: a.at, doneAt: a.doneAt, due: a.due || null, tutor: (db.users[a.tutorId] || {}).name || '' })) });
 });
 app.post('/api/assignments/:id/done', auth, need('student'), (req, res) => {
   const a = db.assignments.find(x => x.id === req.params.id && x.studentId === req.user.id);
@@ -583,9 +633,10 @@ function subFull(s, w) {
   if (w.questions.length) o.results = w.questions.map((q, i) => ({ ok: s.answers[i] === q.ans, mine: s.answers[i], ans: q.ans, expl: q.expl }));
   return o;
 }
-app.get('/api/works/:id', auth, need(['tutor', 'student']), (req, res) => {
+app.get('/api/works/:id', auth, need(['tutor', 'student', 'parent']), (req, res) => {
   const w = db.works.find(x => x.id === req.params.id), u = req.user;
-  if (!w || (u.role === 'tutor' ? w.tutorId !== u.id : !w.studentIds.includes(u.id))) return fail(res, 404, 'work', 'Contenu introuvable.');
+  const kids = u.role === 'parent' && w ? studentsOf(u.id).filter(id => w.studentIds.includes(id)) : [];
+  if (!w || (u.role === 'tutor' ? w.tutorId !== u.id : u.role === 'parent' ? !kids.length : !w.studentIds.includes(u.id))) return fail(res, 404, 'work', 'Contenu introuvable.');
   const base = { id: w.id, kind: w.kind, title: w.title, subject: w.subject, body: w.body, due: w.due, at: w.at, hasFile: !!w.file, fileId: w.file && w.file.id, fileName: w.file && w.file.name, tutor: person(w.tutorId) };
   if (u.role === 'tutor') {
     base.questions = w.questions;
@@ -594,6 +645,7 @@ app.get('/api/works/:id', auth, need(['tutor', 'student']), (req, res) => {
     return res.json({ work: base });
   }
   base.questions = w.questions.map(q => ({ q: q.q, opts: q.opts }));
+  if (u.role === 'parent') { base.children = kids.map(id => Object.assign({ student: person(id) }, { sub: subSummary(subOf(w.id, id)) })); return res.json({ work: base }); }
   const s = subOf(w.id, u.id), sf = subFull(s, w);
   if (sf && s.file) sf.fileId = s.file.id;
   res.json({ work: base, sub: sf });
@@ -639,10 +691,10 @@ app.get('/api/files/:id', auth, wrap(async (req, res) => {
   const id = req.params.id, u = req.user;
   let f = null, ok = false;
   const w = db.works.find(x => x.file && x.file.id === id);
-  if (w) { f = w.file; ok = u.id === w.tutorId || w.studentIds.includes(u.id); }
+  if (w) { f = w.file; ok = u.id === w.tutorId || w.studentIds.includes(u.id) || (u.role === 'parent' && studentsOf(u.id).some(k => w.studentIds.includes(k))); }
   else {
     const s = db.submissions.find(x => x.file && x.file.id === id), sw = s && db.works.find(x => x.id === s.workId);
-    if (s) { f = s.file; ok = u.id === s.studentId || (sw && u.id === sw.tutorId); }
+    if (s) { f = s.file; ok = u.id === s.studentId || (sw && u.id === sw.tutorId) || (u.role === 'parent' && studentsOf(u.id).includes(s.studentId)); }
   }
   if (!f || !ok || !/^[0-9a-f-]{36}$/.test(id)) return fail(res, 404, 'file', 'Document introuvable.');
   res.setHeader('Content-Type', f.mime);
@@ -660,6 +712,7 @@ function contactIds(u) {
   if (u.role === 'student') L.filter(l => l.studentId === u.id && role(l.adultId) === 'tutor').forEach(l => set.add(l.adultId));
   else if (u.role === 'tutor') { const mine = studentsOf(u.id); mine.forEach(id => set.add(id)); L.filter(l => mine.includes(l.studentId) && role(l.adultId) === 'parent').forEach(l => set.add(l.adultId)); }
   else { const kids = studentsOf(u.id); L.filter(l => kids.includes(l.studentId) && role(l.adultId) === 'tutor').forEach(l => set.add(l.adultId)); }
+  db.requests.filter(r => r.status === 'accepted' && (r.parentId === u.id || r.tutorId === u.id)).forEach(r => set.add(r.parentId === u.id ? r.tutorId : r.parentId));
   set.delete(u.id);
   return [...set].filter(id => db.users[id]);
 }
@@ -672,7 +725,7 @@ app.get('/api/threads', auth, (req, res) => {
   }).sort((a, b) => ((b.last || {}).at || 0) - ((a.last || {}).at || 0));
   res.json({ threads: list });
 });
-app.get('/api/unread', auth, (req, res) => res.json({ n: db.messages.filter(m => m.to === req.user.id && !m.read).length }));
+app.get('/api/unread', auth, (req, res) => res.json({ n: db.messages.filter(m => m.to === req.user.id && !m.read).length, requests: req.user.role === 'tutor' ? db.requests.filter(r => r.tutorId === req.user.id && r.status === 'new').length : 0 }));
 app.get('/api/messages/:uid', auth, (req, res) => {
   if (!contactIds(req.user).includes(req.params.uid)) return fail(res, 403, 'contact', 'Vous ne pouvez pas écrire à cette personne.');
   const t = thread(req.user.id, req.params.uid);
@@ -687,6 +740,279 @@ app.post('/api/messages', auth, (req, res) => {
   if (!text) return fail(res, 400, 'empty', 'Écris ton message.');
   db.messages.push({ id: crypto.randomUUID(), from: req.user.id, to: b.to, text, at: now(), read: false });
   if (db.messages.length > 20000) db.messages = db.messages.slice(-15000);
+  save(); res.json({ ok: true });
+});
+
+/* ===== Répétiteurs : profil public, validation par l'équipe, annuaire, avis, demandes de contact ===== */
+const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const uniq = a => [...new Set(a)];
+const MODES = ['home', 'online'];
+const firstName = n => String(n || '').split(' ')[0];
+
+/* Envoi d'un avis par e-mail. N'échoue jamais : l'action de l'utilisateur ne dépend pas de l'e-mail. */
+async function notify(to, lang, kind, o) {
+  try {
+    const m = I18N.noticeMail(lang === 'en' ? 'en' : 'fr', kind, o || {});
+    if (!MAIL.t) { console.log('[e-mail simulé] à ' + to + ' : ' + m.subject); return; }
+    const html = '<div style="font-family:Arial,sans-serif;color:#0f1e45;max-width:480px;margin:auto;padding:24px"><h2 style="color:#02215a;margin:0 0 16px">eRepeat <span style="color:#609dee">AI</span></h2>' + m.lines.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>';
+    await MAIL.t.sendMail({ from: MAIL.from, to, subject: m.subject, text: m.lines.join('\n'), html });
+  } catch (e) { console.error('Avis par e-mail non envoyé :', e.message); }
+}
+
+function cleanProfile(b) {
+  const int = (v, lo, hi) => { const n = Math.round(+v); return v !== '' && v !== null && v !== undefined && isFinite(n) && n >= lo && n <= hi ? n : null; };
+  return {
+    bio: clean(b.bio, 600),
+    subjects: uniq((Array.isArray(b.subjects) ? b.subjects : []).filter(s => AI.SUBJECTS.includes(s))).slice(0, 8),
+    levels: uniq((Array.isArray(b.levels) ? b.levels : []).filter(g => AI.validGrade(g))).slice(0, 12),
+    city: clean(b.city, 60),
+    modes: uniq((Array.isArray(b.modes) ? b.modes : []).filter(m => MODES.includes(m))),
+    price: int(b.price, 0, 200000),     // francs CFA par heure
+    years: int(b.years, 0, 60),
+    diploma: clean(b.diploma, 120),
+    charter: b.charter === true
+  };
+}
+/* Critères de l'équipe : ce qu'il faut renseigner avant de demander à figurer dans l'annuaire. */
+function missingProfile(p) {
+  const m = [];
+  if (!p || (p.bio || '').length < 30) m.push('bio');
+  if (!p || !p.subjects.length) m.push('subjects');
+  if (!p || !p.levels.length) m.push('levels');
+  if (!p || !p.city) m.push('city');
+  if (!p || !p.modes.length) m.push('modes');
+  if (!p || !p.diploma) m.push('diploma');
+  if (!p || p.years === null || p.years === undefined) m.push('years');
+  if (!p || !p.charter) m.push('charter');
+  return m;
+}
+const ratingOf = tid => { const r = db.reviews.filter(x => x.tutorId === tid); return { n: r.length, avg: r.length ? Math.round(r.reduce((s, x) => s + x.stars, 0) / r.length * 10) / 10 : null }; };
+const profileOf = tid => db.tutorProfiles[tid] || null;
+const isListed = tid => { const p = profileOf(tid); return !!p && p.listing === 'approved' && !!db.users[tid] && db.users[tid].role === 'tutor'; };
+function pubTutor(tid) {
+  const u = db.users[tid], p = profileOf(tid);
+  return { id: tid, name: u.name, bio: p.bio, subjects: p.subjects, levels: p.levels, city: p.city, modes: p.modes, price: p.price, years: p.years, diploma: p.diploma, rating: ratingOf(tid) };
+}
+const parentOfTutor = (pid, tid) => { const kids = studentsOf(pid); return db.links.some(l => l.adultId === tid && kids.includes(l.studentId)); };
+const needParent = (req, res, next) => req.user.role === 'parent' || isAdmin(req.user) ? next() : fail(res, 403, 'role', 'Action non autorisée pour ce type de compte.');
+
+app.get('/api/tutor/profile', auth, need('tutor'), (req, res) => {
+  const p = profileOf(req.user.id);
+  res.json({ profile: p, missing: missingProfile(p), rating: ratingOf(req.user.id), students: studentsOf(req.user.id).length, pendingRequests: db.requests.filter(r => r.tutorId === req.user.id && r.status === 'new').length });
+});
+app.put('/api/tutor/profile', auth, need('tutor'), (req, res) => {
+  const old = profileOf(req.user.id) || { listing: 'none' };
+  const p = Object.assign({}, old, cleanProfile(req.body || {}), { updatedAt: now() });
+  if (p.listing === 'approved' && missingProfile(p).length) return fail(res, 400, 'incomplete', 'Profil incomplet : complète les champs demandés.');
+  db.tutorProfiles[req.user.id] = p; save();
+  res.json({ profile: p, missing: missingProfile(p) });
+});
+app.post('/api/tutor/apply', auth, need('tutor'), wrap(async (req, res) => {
+  const p = profileOf(req.user.id);
+  if (missingProfile(p).length) return fail(res, 400, 'incomplete', 'Profil incomplet : complète les champs demandés.');
+  if (p.listing === 'pending') return fail(res, 409, 'pending', 'Ta demande est déjà en cours d’examen.');
+  if (p.listing === 'approved') return fail(res, 409, 'approved', 'Ton profil est déjà publié dans l’annuaire.');
+  if (!limit('ap:' + req.user.id, 5, 24 * 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
+  p.listing = 'pending'; p.appliedAt = now(); p.reason = ''; delete p.decidedAt; save();
+  ADMIN_EMAILS.forEach(a => notify(a, 'fr', 'apply', { name: req.user.name }));
+  res.json({ ok: true, profile: p });
+}));
+app.delete('/api/tutor/apply', auth, need('tutor'), (req, res) => {
+  const p = profileOf(req.user.id);
+  if (p && p.listing !== 'none') { p.listing = 'none'; delete p.appliedAt; save(); }
+  res.json({ ok: true, profile: p });
+});
+
+/* ----- Annuaire ----- */
+app.get('/api/tutors', auth, needParent, (req, res) => {
+  const q = req.query || {};
+  const subject = AI.SUBJECTS.includes(q.subject) ? q.subject : '', grade = AI.validGrade(q.grade) ? q.grade : '';
+  const city = fold(clean(q.city, 60)), mode = MODES.includes(q.mode) ? q.mode : '', text = fold(clean(q.q, 60));
+  let list = Object.keys(db.tutorProfiles).filter(isListed).map(pubTutor).filter(t =>
+    (!subject || t.subjects.includes(subject)) && (!grade || t.levels.includes(grade)) && (!mode || t.modes.includes(mode)) &&
+    (!city || fold(t.city).includes(city)) && (!text || fold([t.name, t.bio, t.subjects.join(' '), t.diploma].join(' ')).includes(text)));
+  const sort = q.sort === 'price' ? 'price' : q.sort === 'experience' ? 'experience' : 'rating';
+  list.sort((a, b) => sort === 'price' ? (a.price === null) - (b.price === null) || a.price - b.price
+    : sort === 'experience' ? (b.years || 0) - (a.years || 0)
+    : (b.rating.avg || 0) - (a.rating.avg || 0) || b.rating.n - a.rating.n || a.name.localeCompare(b.name));
+  const total = list.length, off = Math.max(0, parseInt(q.offset, 10) || 0);
+  res.json({ total, tutors: list.slice(off, off + 30) });
+});
+app.get('/api/tutors/:id', auth, needParent, (req, res) => {
+  const tid = req.params.id, u = db.users[tid];
+  if (!u || u.role !== 'tutor' || !profileOf(tid) || !(isListed(tid) || isAdmin(req.user) || parentOfTutor(req.user.id, tid))) return fail(res, 404, 'tutor', 'Répétiteur introuvable.');
+  const revs = db.reviews.filter(r => r.tutorId === tid).sort((a, b) => b.at - a.at);
+  const mine = revs.find(r => r.parentId === req.user.id) || null;
+  const rq = db.requests.filter(r => r.tutorId === tid && r.parentId === req.user.id).sort((a, b) => b.at - a.at)[0] || null;
+  res.json({
+    tutor: Object.assign(pubTutor(tid), { listed: isListed(tid) }),
+    reviews: revs.slice(0, 30).map(r => ({ id: r.id, stars: r.stars, text: r.text, at: r.at, edited: !!r.edited, parent: firstName((db.users[r.parentId] || {}).name), mine: r.parentId === req.user.id })),
+    canReview: req.user.role === 'parent' && parentOfTutor(req.user.id, tid),
+    myReview: mine && { stars: mine.stars, text: mine.text },
+    myRequest: rq && { id: rq.id, status: rq.status, at: rq.at, reply: rq.reply }
+  });
+});
+
+/* ----- Avis : seulement les parents dont l'enfant travaille avec ce répétiteur ----- */
+app.post('/api/tutors/:id/review', auth, need('parent'), (req, res) => {
+  const tid = req.params.id, b = req.body || {};
+  if (!db.users[tid] || db.users[tid].role !== 'tutor') return fail(res, 404, 'tutor', 'Répétiteur introuvable.');
+  if (!parentOfTutor(req.user.id, tid)) return fail(res, 403, 'review', 'Tu ne peux noter que le répétiteur d’un de tes enfants.');
+  const stars = +b.stars;
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) return fail(res, 400, 'stars', 'Choisis une note de 1 à 5 étoiles.');
+  if (!limit('rv:' + req.user.id, 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
+  const text = clean(b.text, 500);
+  let r = db.reviews.find(x => x.tutorId === tid && x.parentId === req.user.id);
+  if (r) { r.stars = stars; r.text = text; r.edited = true; r.at = now(); }
+  else { r = { id: crypto.randomUUID(), tutorId: tid, parentId: req.user.id, stars, text, at: now() }; db.reviews.push(r); }
+  save();
+  res.json({ ok: true, rating: ratingOf(tid) });
+});
+app.delete('/api/tutors/:id/review', auth, need('parent'), (req, res) => {
+  const n = db.reviews.length;
+  db.reviews = db.reviews.filter(x => !(x.tutorId === req.params.id && x.parentId === req.user.id));
+  if (db.reviews.length === n) return fail(res, 404, 'review', 'Avis introuvable.');
+  save(); res.json({ ok: true, rating: ratingOf(req.params.id) });
+});
+
+/* ----- Demandes de contact (le numéro et l'e-mail ne sont jamais montrés : on passe par la messagerie) ----- */
+app.post('/api/tutors/:id/request', auth, need('parent'), (req, res) => {
+  const tid = req.params.id, b = req.body || {};
+  if (!isListed(tid)) return fail(res, 404, 'tutor', 'Ce répétiteur n’est pas disponible dans l’annuaire.');
+  const message = clean(b.message, 600);
+  if (message.length < 10) return fail(res, 400, 'message', 'Décris ton besoin en quelques mots (10 lettres au moins).');
+  if (db.requests.some(r => r.tutorId === tid && r.parentId === req.user.id && r.status === 'new')) return fail(res, 409, 'exists', 'Tu as déjà une demande en attente auprès de ce répétiteur.');
+  if (!limit('rq:' + req.user.id, 6, 24 * 3600e3)) return fail(res, 429, 'rate', 'Trop de demandes aujourd’hui. Réessaie demain.');
+  const r = {
+    id: crypto.randomUUID(), tutorId: tid, parentId: req.user.id, message, status: 'new', reply: '', at: now(), answeredAt: null,
+    subject: AI.SUBJECTS.includes(b.subject) ? b.subject : '', grade: AI.validGrade(b.grade) ? b.grade : '', mode: MODES.includes(b.mode) ? b.mode : '', child: clean(b.child, 40)
+  };
+  db.requests.push(r); save();
+  const t = db.users[tid]; notify(t.email, t.lang, 'request', { name: t.name });
+  res.json({ ok: true, id: r.id });
+});
+function pubRequest(r, viewer) {
+  const o = { id: r.id, status: r.status, message: r.message, reply: r.reply, at: r.at, answeredAt: r.answeredAt, subject: r.subject, grade: r.grade, mode: r.mode, child: r.child };
+  if (viewer.role === 'tutor') o.parent = person(r.parentId); else o.tutor = person(r.tutorId);
+  return o;
+}
+app.get('/api/requests', auth, need(['parent', 'tutor']), (req, res) => {
+  const mine = req.user.role === 'tutor' ? db.requests.filter(r => r.tutorId === req.user.id) : db.requests.filter(r => r.parentId === req.user.id);
+  res.json({ requests: mine.sort((a, b) => b.at - a.at).slice(0, 100).map(r => pubRequest(r, req.user)) });
+});
+app.post('/api/requests/:id/answer', auth, need('tutor'), (req, res) => {
+  const r = db.requests.find(x => x.id === req.params.id && x.tutorId === req.user.id), b = req.body || {};
+  if (!r) return fail(res, 404, 'request', 'Demande introuvable.');
+  if (r.status !== 'new') return fail(res, 409, 'answered', 'Cette demande a déjà reçu une réponse.');
+  if (!['accept', 'decline'].includes(b.decision)) return fail(res, 400, 'decision', 'Choisis : accepter ou refuser.');
+  r.status = b.decision === 'accept' ? 'accepted' : 'declined'; r.reply = clean(b.reply, 400); r.answeredAt = now(); save();
+  const p = db.users[r.parentId]; if (p) notify(p.email, p.lang, 'answer', { name: p.name, tutor: req.user.name, accepted: r.status === 'accepted' });
+  res.json({ ok: true, status: r.status });
+});
+app.delete('/api/requests/:id', auth, need('parent'), (req, res) => {
+  const n = db.requests.length;
+  db.requests = db.requests.filter(x => !(x.id === req.params.id && x.parentId === req.user.id));
+  if (db.requests.length === n) return fail(res, 404, 'request', 'Demande introuvable.');
+  save(); res.json({ ok: true });
+});
+
+/* ----- Espace Équipe : examen des candidatures (comptes listés dans ADMIN_EMAILS) ----- */
+app.get('/api/admin/applications', auth, needAdmin, (req, res) => {
+  const want = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+  const counts = { pending: 0, approved: 0, rejected: 0 };
+  const all = Object.entries(db.tutorProfiles).filter(([id, p]) => db.users[id] && counts[p.listing] !== undefined && ++counts[p.listing]);
+  const list = all.filter(([, p]) => p.listing === want).sort((a, b) => (a[1].appliedAt || 0) - (b[1].appliedAt || 0)).map(([id, p]) => {
+    const u = db.users[id];
+    return { id, name: u.name, email: u.email, matricule: u.matricule, since: u.createdAt, students: studentsOf(id).length, profile: p, rating: ratingOf(id) };
+  });
+  res.json({ counts, applications: list });
+});
+app.post('/api/admin/applications/:id/decide', auth, needAdmin, (req, res) => {
+  const tid = req.params.id, p = profileOf(tid), u = db.users[tid], b = req.body || {};
+  if (!p || !u || u.role !== 'tutor' || p.listing === 'none') return fail(res, 404, 'application', 'Candidature introuvable.');
+  if (!['approve', 'reject'].includes(b.decision)) return fail(res, 400, 'decision', 'Choisis : accepter ou refuser.');
+  const reason = clean(b.reason, 300);
+  if (b.decision === 'reject' && reason.length < 5) return fail(res, 400, 'reason', 'Explique ta décision au répétiteur (5 lettres au moins).');
+  p.listing = b.decision === 'approve' ? 'approved' : 'rejected'; p.reason = b.decision === 'reject' ? reason : ''; p.decidedAt = now(); p.decidedBy = req.user.id; save();
+  notify(u.email, u.lang, p.listing, { name: u.name, reason });
+  res.json({ ok: true, listing: p.listing });
+});
+
+/* ----- Contact avec l'équipe (parents, répétiteurs, autres) : formulaire public ----- */
+const CONTACT_KINDS = ['parent', 'tutor', 'other'];
+app.post('/api/contact', wrap(async (req, res) => {
+  if (!limit('ct:' + ip(req), +process.env.CONTACT_PER_HOUR || 5, 3600e3)) return fail(res, 429, 'rate', 'Trop de messages. Réessaie plus tard.');
+  const b = req.body || {}, kind = CONTACT_KINDS.includes(b.kind) ? b.kind : 'other';
+  const name = clean(b.name, 60), email = lower(b.email), message = clean(b.message, 1000);
+  const phone = clean(b.phone, 30);
+  if (name.length < 2) return fail(res, 400, 'name', 'Écris ton nom (2 lettres au moins).');
+  if (!validEmail(email)) return fail(res, 400, 'email', 'Adresse e-mail invalide.');
+  if (message.length < 10) return fail(res, 400, 'message', 'Écris ton message (10 lettres au moins).');
+  const dup = db.contacts.find(c => c.email === email && c.message === message && now() - c.at < 864e5);
+  if (!dup) {
+    db.contacts.push({ id: crypto.randomUUID(), kind, name, email, phone, message, status: 'new', at: now(), lang: I18N.norm(req.lang) });
+    if (db.contacts.length > 2000) db.contacts.splice(0, db.contacts.length - 2000);
+    save();
+  }
+  res.json({ ok: true });
+}));
+app.get('/api/admin/contacts', auth, needAdmin, (req, res) => {
+  const want = ['new', 'done'].includes(req.query.status) ? req.query.status : 'new';
+  const counts = { new: db.contacts.filter(c => c.status === 'new').length, done: db.contacts.filter(c => c.status === 'done').length };
+  res.json({ counts, contacts: db.contacts.filter(c => c.status === want).sort((a, b) => b.at - a.at).slice(0, 200) });
+});
+app.post('/api/admin/contacts/:id/status', auth, needAdmin, (req, res) => {
+  const c = db.contacts.find(x => x.id === req.params.id);
+  if (!c) return fail(res, 404, 'contact', 'Message introuvable.');
+  c.status = (req.body || {}).status === 'new' ? 'new' : 'done'; save(); res.json({ ok: true, status: c.status });
+});
+
+/* ----- Enquête (parents, élèves, répétiteurs) : réponses anonymes ; les contacts vont dans une liste d'attente séparée ----- */
+const SURVEY_KINDS = ['parent', 'student', 'tutor'];
+function cleanAnswers(a) {
+  const out = {};
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return out;
+  for (const k of Object.keys(a).slice(0, 60)) {
+    if (!/^q\d{1,2}$/.test(k)) continue;
+    const v = a[k];
+    if (typeof v === 'string') { const c = clean(v, 1000); if (c) out[k] = c; }
+    else if (Array.isArray(v)) { const c = v.slice(0, 30).map(x => clean(x, 160)).filter(Boolean); if (c.length) out[k] = c; }
+    else if (v && typeof v === 'object') { const o = {}; Object.keys(v).slice(0, 12).forEach(r => { const c = clean(v[r], 60); if (c) o[clean(r, 100)] = c; }); if (Object.keys(o).length) out[k] = o; }
+  }
+  return out;
+}
+app.post('/api/survey/:kind', wrap(async (req, res) => {
+  if (!limit('sv:' + ip(req), +process.env.SURVEY_PER_HOUR || 60, 3600e3)) return fail(res, 429, 'rate', 'Trop de messages. Réessaie plus tard.');
+  const kind = req.params.kind, b = req.body || {};
+  if (!SURVEY_KINDS.includes(kind)) return fail(res, 404, 'kind', 'Enquête introuvable.');
+  if (b.consent !== true) return fail(res, 400, 'consent', 'Accepte d’abord de participer à l’enquête.');
+  const answers = cleanAnswers(b.answers);
+  if (!Object.keys(answers).length) return fail(res, 400, 'answers', 'Réponds à au moins une question.');
+  db.surveys.push({ id: crypto.randomUUID(), kind, answers, screened: b.screened === true, at: now() });
+  if (db.surveys.length > 5000) db.surveys.splice(0, db.surveys.length - 5000);
+  save(); res.json({ ok: true });
+}));
+app.post('/api/waitlist', wrap(async (req, res) => {
+  if (!limit('wl:' + ip(req), +process.env.SURVEY_PER_HOUR || 60, 3600e3)) return fail(res, 429, 'rate', 'Trop de messages. Réessaie plus tard.');
+  const b = req.body || {}, kind = SURVEY_KINDS.includes(b.kind) ? b.kind : 'parent', contact = clean(b.contact, 80);
+  if (b.consent !== true) return fail(res, 400, 'consent', 'Accepte d’abord d’être contacté pour le lancement.');
+  if (!(validEmail(lower(contact)) || /^\+?[\d][\d\s.()-]{6,24}$/.test(contact))) return fail(res, 400, 'contact', 'Écris une adresse e-mail ou un numéro WhatsApp valide.');
+  if (!db.waitlist.some(w => w.contact.toLowerCase() === contact.toLowerCase())) {
+    db.waitlist.push({ id: crypto.randomUUID(), kind, contact, at: now() });
+    if (db.waitlist.length > 5000) db.waitlist.splice(0, db.waitlist.length - 5000);
+    save();
+  }
+  res.json({ ok: true });
+}));
+app.get('/api/admin/survey', auth, needAdmin, (req, res) => {
+  const kind = SURVEY_KINDS.includes(req.query.kind) ? req.query.kind : 'parent';
+  const counts = {}; SURVEY_KINDS.forEach(k => { counts[k] = db.surveys.filter(r => r.kind === k).length; });
+  res.json({ counts, responses: db.surveys.filter(r => r.kind === kind).sort((a, b) => b.at - a.at).slice(0, 2000).map(r => ({ id: r.id, at: r.at, screened: !!r.screened, answers: r.answers })) });
+});
+app.get('/api/admin/waitlist', auth, needAdmin, (req, res) => res.json({ waitlist: db.waitlist.slice().sort((a, b) => b.at - a.at) }));
+app.delete('/api/admin/waitlist/:id', auth, needAdmin, (req, res) => {
+  const n = db.waitlist.length; db.waitlist = db.waitlist.filter(w => w.id !== req.params.id);
+  if (db.waitlist.length === n) return fail(res, 404, 'waitlist', 'Contact introuvable.');
   save(); res.json({ ok: true });
 });
 

@@ -9,15 +9,23 @@ import { Coach, Home, Progress, Train } from './screens/StudentMain.jsx';
 import Session from './screens/Session.jsx';
 import { StudentWork } from './screens/Works.jsx';
 import { TutorWorkDetail, TutorWorks } from './screens/TutorWorks.jsx';
-import { AdultHome, Kids } from './screens/Adult.jsx';
+import { AdultHome, Kids, ParentWork } from './screens/Adult.jsx';
+import { Directory, TutorPage } from './screens/Directory.jsx';
+import TutorSpace from './screens/TutorSpace.jsx';
+import Team from './screens/Team.jsx';
+import { Contact, Privacy, Terms } from './screens/Legal.jsx';
+import { Survey, SurveyHub } from './screens/Survey.jsx';
+import Voice from './components/Voice.jsx';
 import { Chat, Threads } from './screens/Messages.jsx';
 import Profile from './screens/Profile.jsx';
 import { GradeSelect } from './components/Focus.jsx';
+import { serieMode } from './lib/catalog.js';
+import { t } from './lib/i18n.js';
 
 const TABS = {
-  student: [['home', 'Accueil', '/accueil'], ['train', 'Exercices', '/exercices'], ['coach', 'Coach', '/coach'], ['prog', 'Résultats', '/resultats'], ['me', 'Profil', '/profil']],
-  parent: [['home', 'Accueil', '/accueil'], ['kids', 'Mes enfants', '/enfants'], ['me', 'Profil', '/profil']],
-  tutor: [['home', 'Accueil', '/accueil'], ['kids', 'Mes élèves', '/enfants'], ['works', 'Contenus', '/contenus'], ['me', 'Profil', '/profil']]
+  student: [['home', t('Accueil'), '/accueil'], ['train', t('Exercices'), '/exercices'], ['coach', t('Coach'), '/coach'], ['prog', t('Résultats'), '/resultats'], ['me', t('Profil'), '/profil']],
+  parent: [['home', t('Accueil'), '/accueil'], ['kids', t('Mes enfants'), '/enfants'], ['dir', t('Répétiteurs'), '/repetiteurs'], ['me', t('Profil'), '/profil']],
+  tutor: [['home', t('Accueil'), '/accueil'], ['kids', t('Mes élèves'), '/enfants'], ['works', t('Contenus'), '/contenus'], ['dir', t('Annuaire'), '/annuaire'], ['me', t('Profil'), '/profil']]
 };
 
 function useOnline() {
@@ -31,7 +39,7 @@ function useOnline() {
 }
 
 function Layout({ children }) {
-  const { user, unread } = useAuth();
+  const { user, unread, reqs } = useAuth();
   const loc = useLocation();
   const nav = useNavigate();
   const online = useOnline();
@@ -43,6 +51,8 @@ function Layout({ children }) {
   const active = t => {
     if (t === 'train') return path.startsWith('/exercices') || path.startsWith('/cours');
     if (t === 'works') return path.startsWith('/contenus');
+    if (t === 'dir') return path.startsWith('/repetiteurs') || path.startsWith('/annuaire');
+    if (t === 'kids') return path.startsWith('/enfants');
     return TABS[user.role].find(x => x[0] === t)[2] === path;
   };
   return (
@@ -50,19 +60,20 @@ function Layout({ children }) {
       <header id="top">
         <div className="brand"><img className="mark" src={mark} alt="" /><div><b>eRepeat <i>AI</i></b><small>Apprendre • Répéter • Réussir</small></div></div>
         <div className="hright">
+          <button className="homebtn" data-a="home" aria-label={t('Accueil')} title={t('Accueil')} onClick={() => nav(user ? '/accueil' : '/bienvenue')}>{TAB_ICONS.home}</button>
           {user ? (
-            <button className="mailbtn" data-a="msgs" onClick={() => nav('/messages')} aria-label={'Messages' + (unread ? ' (' + unread + ' non lu' + (unread > 1 ? 's' : '') + ')' : '')}>
+            <button className="mailbtn" data-a="msgs" onClick={() => nav('/messages')} aria-label={t('Messages') + (unread ? ' (' + unread + ' non lu' + (unread > 1 ? 's' : '') + ')' : '')}>
               <IcMail />{unread ? <span className="badge">{unread > 9 ? '9+' : unread}</span> : null}
             </button>
           ) : null}
-          <span className={'pill' + (online ? '' : ' off')} title={online ? 'En ligne' : 'Hors connexion'}>●<span className="pt"> {online ? 'En ligne' : 'Hors connexion'}</span></span>
+          <span className={'pill' + (online ? '' : ' off')} title={online ? t('En ligne') : t('Hors connexion')}>●<span className="pt"> {online ? t('En ligne') : t('Hors connexion')}</span></span>
         </div>
       </header>
       <main id="main" ref={main} className={flex ? 'flexmain' : ''}>{children}</main>
       {tabs ? (
         <nav id="tabs" aria-label="Navigation" style={{ gridTemplateColumns: 'repeat(' + tabs.length + ',1fr)' }}>
           {tabs.map(t => (
-            <button key={t[0]} data-a="tab" data-v={t[0]} className={active(t[0]) ? 'on' : ''} aria-label={t[1]} onClick={() => nav(t[2])}>{TAB_ICONS[t[0]]}{t[1]}</button>
+            <button key={t[0]} data-a="tab" data-v={t[0]} className={active(t[0]) ? 'on' : ''} aria-label={t[1]} onClick={() => nav(t[2])}>{TAB_ICONS[t[0]]}{t[1]}{t[0] === 'dir' && user.role === 'tutor' && reqs ? <span className="badge tabbadge">{reqs > 9 ? '9+' : reqs}</span> : null}</button>
           ))}
         </nav>
       ) : null}
@@ -74,18 +85,20 @@ function Layout({ children }) {
 function PickGrade() {
   const { setGrade, logout } = useAuth();
   const [g, setG] = useState('');
+  const [sr, setSr] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   async function save() {
-    if (!g) { setErr('Choisis ta classe.'); return; }
+    if (!g) { setErr(t('Choisis ta classe.')); return; }
+    if (serieMode(g) === 'required' && !sr) { setErr(t('Choisis ta série.')); return; }
     setBusy(true); setErr('');
-    try { await setGrade(g); } catch (e) { setErr(e.message); setBusy(false); }
+    try { await setGrade(g, sr); } catch (e) { setErr(e.message); setBusy(false); }
   }
   return (
     <Layout>
       <h1>Choisis ta classe</h1>
       <p className="sub">Les exercices et le coach sont adaptés à ta classe. Tu pourras la changer dans ton profil.</p>
-      <GradeSelect id="pick-grade" value={g} onChange={setG} />
+      <GradeSelect id="pick-grade" value={g} onChange={setG} serie={sr} onSerie={setSr} />
       <div id="au-err" className={'err' + (err ? ' on' : '')} role="alert">{err}</div>
       <button className="btn big block" data-a="grade-save" disabled={busy} onClick={save}>Continuer</button>
       <button className="btn ghost block" style={{ marginTop: 8 }} data-a="logout" onClick={logout}>Se déconnecter</button>
@@ -105,18 +118,28 @@ function AppRoutes() {
           <Route path="/verification" element={<Verify />} />
           <Route path="/mot-de-passe-oublie" element={<Forgot />} />
           <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />
+          <Route path="/confidentialite" element={<Privacy />} />
+          <Route path="/conditions" element={<Terms />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/enquete" element={<SurveyHub />} />
+          <Route path="/enquete/:kind" element={<Survey />} />
           <Route path="*" element={<Navigate to="/bienvenue" replace />} />
         </Routes>
       </Layout>
     );
   }
   const student = user.role === 'student';
-  if (student && !user.grade) return <PickGrade />;
+  if (student && (!user.grade || (serieMode(user.grade) === 'required' && !user.serie))) return <PickGrade />;
   const body = (
     <Layout>
       <Routes>
         <Route path="/accueil" element={student ? <Home /> : <AdultHome />} />
         <Route path="/profil" element={<Profile />} />
+        <Route path="/confidentialite" element={<Privacy />} />
+        <Route path="/conditions" element={<Terms />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/enquete" element={<SurveyHub />} />
+        <Route path="/enquete/:kind" element={<Survey />} />
         <Route path="/messages" element={<Threads />} />
         <Route path="/messages/:uid" element={<Chat />} />
         {student ? <Route path="/exercices" element={<Train />} /> : null}
@@ -125,6 +148,11 @@ function AppRoutes() {
         {student ? <Route path="/resultats" element={<Progress />} /> : null}
         {student ? <Route path="/cours/:id" element={<StudentWork />} /> : null}
         {!student ? <Route path="/enfants" element={<Kids />} /> : null}
+        {user.role === 'parent' ? <Route path="/enfants/travail/:id" element={<ParentWork />} /> : null}
+        {user.role === 'parent' ? <Route path="/repetiteurs" element={<Directory />} /> : null}
+        {user.role === 'parent' ? <Route path="/repetiteurs/:id" element={<TutorPage />} /> : null}
+        {user.role === 'tutor' ? <Route path="/annuaire" element={<TutorSpace />} /> : null}
+        {user.admin ? <Route path="/equipe" element={<Team />} /> : null}
         {user.role === 'tutor' ? <Route path="/contenus" element={<TutorWorks />} /> : null}
         {user.role === 'tutor' ? <Route path="/contenus/:id" element={<TutorWorkDetail />} /> : null}
         <Route path="*" element={<Navigate to="/accueil" replace />} />
@@ -139,6 +167,7 @@ export default function App() {
     <ToastProvider>
       <AuthProvider>
         <AppRoutes />
+        <Voice />
       </AuthProvider>
     </ToastProvider>
   );

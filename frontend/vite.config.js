@@ -1,10 +1,20 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      'erepeat-i18n/jsx-runtime': path.join(here, 'src/i18n-jsx/jsx-runtime.js'),
+      'erepeat-i18n/jsx-dev-runtime': path.join(here, 'src/i18n-jsx/jsx-dev-runtime.js')
+    }
+  },
   plugins: [
-    react(),
+    react({ jsxImportSource: 'erepeat-i18n' }),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],

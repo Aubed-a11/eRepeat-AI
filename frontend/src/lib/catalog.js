@@ -1,3 +1,4 @@
+import { t, COL } from './i18n.js';
 /* Classes, matières et sujets de travail. Les sujets sont des propositions courantes pour chaque classe :
    ce n'est pas le programme officiel mot pour mot. L'élève peut écrire son propre sujet ou coller son cours. */
 
@@ -7,16 +8,28 @@ export const GRADES = [
   { id: '6e', name: '6e', cycle: 'Collège' }, { id: '5e', name: '5e', cycle: 'Collège' }, { id: '4e', name: '4e', cycle: 'Collège' }, { id: '3e', name: '3e', cycle: 'Collège' },
   { id: '2nde', name: '2nde', cycle: 'Lycée' }, { id: '1re', name: '1ère', cycle: 'Lycée' }, { id: 'tle', name: 'Terminale', cycle: 'Lycée' }
 ];
-export const gradeName = id => { const g = GRADES.find(x => x.id === id); return g ? g.name : ''; };
-export const gradeLabel = id => { const g = GRADES.find(x => x.id === id); return g ? (g.id === 'tle' ? 'Terminale' : 'classe de ' + g.name) : ''; };
+export const gradeName = id => { const g = GRADES.find(x => x.id === id); return g ? t(g.name) : ''; };
+export const gradeLabel = id => { const g = GRADES.find(x => x.id === id); return g ? (g.id === 'tle' ? t('Terminale') : t('classe de ') + t(g.name)) : ''; };
 
 export const SUBJECTS = [
   { id: 'm', name: 'Mathématiques', ic: 'M' },
   { id: 'f', name: 'Français', ic: 'F' },
   { id: 's', name: 'Sciences physiques et SVT', ic: 'S' },
   { id: 'a', name: 'Anglais', ic: 'A' },
-  { id: 'h', name: 'Histoire-Géographie', ic: 'H' }
+  { id: 'h', name: 'Histoire-Géographie', ic: 'H' },
+  { id: 'c', name: 'Physique-Chimie', ic: 'P' },
+  { id: 'v', name: 'SVT', ic: 'V' },
+  { id: 'p', name: 'Philosophie', ic: 'Φ' },
+  { id: 'e', name: 'Économie', ic: 'É' }
 ];
+
+/* Séries générales du lycée béninois. Obligatoire en 1ère et en Terminale, facultative en 2nde. */
+export const SERIES = [
+  { id: 'A1', name: 'Lettres et langues' }, { id: 'A2', name: 'Lettres et sciences humaines' }, { id: 'B', name: 'Sciences économiques et sociales' },
+  { id: 'C', name: 'Mathématiques et sciences physiques' }, { id: 'D', name: 'Sciences de la vie et de la terre' }
+];
+export const serieName = id => { const x = SERIES.find(v => v.id === id); return x ? x.id + COL + t(x.name) : ''; };
+export const serieMode = grade => grade === '1re' || grade === 'tle' ? 'required' : grade === '2nde' ? 'optional' : 'none';
 export const subjById = id => SUBJECTS.find(s => s.id === id) || null;
 export const subjByName = n => SUBJECTS.find(s => s.name === n) || null;
 
@@ -85,25 +98,38 @@ const C = {
   '2nde': {
     m: ['Les ensembles de nombres', 'Calcul algébrique et équations', 'Inéquations', 'Généralités sur les fonctions', 'Statistiques', 'Les vecteurs', 'Géométrie dans l’espace', 'Trigonométrie'],
     f: ['Le roman et le texte narratif', 'Le théâtre', 'La poésie', 'L’étude de texte', 'La phrase complexe', 'Expression écrite'],
-    s: ['Forces et équilibre', 'Courant électrique continu', 'Atomes et molécules', 'La mole', 'La cellule', 'La reproduction'],
     h: ['Les grandes civilisations', 'L’Afrique avant la colonisation', 'La révolution industrielle', 'Ressources et développement', 'Les grands ensembles géographiques'],
     a: ['Révision des temps', 'Les phrases conditionnelles', 'La voix passive', 'Rédiger un essai', 'Compréhension de texte']
   },
   '1re': {
     m: ['Le second degré', 'Les suites numériques', 'La dérivation', 'Les probabilités', 'Le produit scalaire', 'Trigonométrie', 'Statistiques'],
     f: ['Le roman', 'Le théâtre', 'La poésie', 'Le commentaire de texte', 'La dissertation', 'L’argumentation'],
-    s: ['Mouvement : cinématique et dynamique', 'Travail et énergie', 'Solutions aqueuses et pH', 'L’hérédité', 'L’immunité'],
     h: ['La Première Guerre mondiale', 'Les régimes totalitaires', 'La Seconde Guerre mondiale', 'La guerre froide', 'L’Afrique après les indépendances'],
     a: ['Rédiger un essai', 'Révision de la grammaire', 'Le discours rapporté', 'Compréhension de texte', 'Vocabulaire']
   },
   tle: {
     m: ['Limites et continuité', 'Dérivées', 'Primitives et intégrales', 'Le logarithme népérien', 'La fonction exponentielle', 'Suites numériques', 'Probabilités', 'Nombres complexes'],
     f: ['Le commentaire composé', 'La dissertation littéraire', 'Le résumé et la discussion', 'Le roman africain', 'La poésie', 'Expression écrite'],
-    s: ['Électromagnétisme', 'Oscillations', 'Radioactivité', 'Acides et bases', 'Génétique', 'Immunologie'],
     h: ['Le monde depuis 1945', 'La Conférence nationale de 1990 et la démocratie au Bénin', 'La mondialisation', 'Les organisations internationales', 'Le développement durable'],
     a: ['Rédiger un essai', 'Révision de la grammaire', 'Voix passive et discours rapporté', 'Compréhension de texte', 'Vocabulaire : société et technologie']
   }
 };
+
+/* Sujets propres au lycée, par série. [classe, matière, séries concernées (null = toutes), sujets]. */
+const SCOPE = { '1re_m': ['C', 'D'], 'tle_m': ['C', 'D'] };
+const L = [
+  ['2nde', 'c', null, ['Forces et équilibre', 'Courant électrique continu', 'Atomes et molécules', 'La mole', 'Les solutions']],
+  ['2nde', 'v', null, ['La cellule', 'La reproduction', 'La nutrition', 'Les écosystèmes', 'La structure du globe']],
+  ['1re', 'c', ['C', 'D'], ['Mouvement : cinématique et dynamique', 'Travail et énergie', 'Solutions aqueuses et pH', 'Les hydrocarbures', 'Dipôles électriques']],
+  ['1re', 'v', ['C', 'D'], ['L’hérédité', 'L’immunité', 'Le système nerveux', 'La respiration cellulaire', 'Les roches et la géologie']],
+  ['1re', 'm', ['A1', 'A2', 'B'], ['Fonctions numériques', 'Les suites', 'Pourcentages et intérêts', 'Statistiques', 'Dénombrement et probabilités']],
+  ['1re', 'e', ['B'], ['Besoins, biens et production', 'La consommation', 'Les revenus', 'La monnaie', 'Les entreprises']],
+  ['tle', 'c', ['C', 'D'], ['Électromagnétisme', 'Oscillations', 'Radioactivité', 'Acides et bases', 'Cinétique chimique']],
+  ['tle', 'v', ['C', 'D'], ['Génétique', 'Immunologie', 'Les hormones', 'Le métabolisme', 'Évolution et géologie']],
+  ['tle', 'm', ['A1', 'A2', 'B'], ['Étude de fonctions', 'Logarithme et exponentielle', 'Suites arithmétiques et géométriques', 'Statistiques à deux variables', 'Probabilités']],
+  ['tle', 'e', ['B'], ['Le marché et les prix', 'La croissance économique', 'Le commerce international', 'Les banques et le crédit', 'L’État et l’économie', 'Le développement']],
+  ['tle', 'p', null, ['La conscience', 'La liberté', 'Le travail', 'L’État et la justice', 'La vérité', 'Le langage', 'L’art', 'La science', 'La morale']]
+];
 
 const slug = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
 const LEGACY_IC = { m_eq: 'x', m_calc: 'a', m_pyth: '△', f_fig: 'F', f_conj: 'C' };
@@ -112,13 +138,19 @@ export const TOPICS = [];
 GRADES.forEach(g => SUBJECTS.forEach(s => {
   ((C[g.id] || {})[s.id] || []).forEach(e => {
     const a = Array.isArray(e) ? e : [e];
-    TOPICS.push({ id: a[1] || g.id + '_' + s.id + '_' + slug(a[0]), grade: g.id, subj: s.id, subjName: s.name, name: a[0], ic: LEGACY_IC[a[1]] || s.ic, gen: a[2] || null });
+    TOPICS.push({ id: a[1] || g.id + '_' + s.id + '_' + slug(a[0]), grade: g.id, subj: s.id, subjName: s.name, name: a[0], ic: LEGACY_IC[a[1]] || s.ic, gen: a[2] || null, series: SCOPE[g.id + '_' + s.id] || null });
   });
 }));
+L.forEach(([gid, sid, series, names]) => {
+  const s = subjById(sid);
+  names.forEach(n => TOPICS.push({ id: gid + '_' + sid + '_' + slug(n), grade: gid, subj: sid, subjName: s.name, name: n, ic: s.ic, gen: null, series }));
+});
 
-export const topicsFor = (grade, subj) => TOPICS.filter(t => t.grade === grade && t.subj === subj);
-export const topicsOfGrade = grade => TOPICS.filter(t => t.grade === grade);
-export const subjectsFor = grade => SUBJECTS.filter(s => topicsFor(grade, s.id).length);
+/* serie non fourni : tous les sujets de la classe. serie fourni (ou null si l'élève n'en a pas) : seulement ceux de sa série. */
+const inSerie = (t, serie) => serie === undefined || !t.series || (!!serie && t.series.includes(serie));
+export const topicsFor = (grade, subj, serie) => TOPICS.filter(t => t.grade === grade && t.subj === subj && inSerie(t, serie));
+export const topicsOfGrade = (grade, serie) => TOPICS.filter(t => t.grade === grade && inSerie(t, serie));
+export const subjectsFor = (grade, serie) => SUBJECTS.filter(s => topicsFor(grade, s.id, serie).length);
 
 /* Sujet libre : l'élève écrit son propre sujet. Une seule maîtrise par matière. */
 export const freeId = subj => 'libre_' + subj;
@@ -126,7 +158,7 @@ const BY_ID = {};
 TOPICS.forEach(t => { BY_ID[t.id] = t; });
 export function CHN(id) {
   if (BY_ID[id]) return BY_ID[id];
-  const m = /^libre_([mfsah])$/.exec(id || '');
+  const m = /^libre_([mfsahcvpe])$/.exec(id || '');
   if (m) { const s = subjById(m[1]); return { id, grade: null, subj: m[1], subjName: s.name, name: 'Autre sujet (' + s.name + ')', ic: s.ic, gen: null }; }
   return { id, grade: null, subj: '', subjName: '', name: String(id || ''), ic: '•', gen: null };
 }

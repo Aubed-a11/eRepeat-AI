@@ -8,6 +8,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <title>eRepeat AI</title>
+<script>
+/* Langue et thème choisis par l'utilisateur, appliqués avant l'affichage (pas de flash). Même logique que lib/theme.js et lib/i18n.js. */
+(function () {
+  try {
+    var d = document.documentElement, lg = localStorage.getItem('erepeat_lang');
+    if (lg !== 'fr' && lg !== 'en') lg = String(navigator.language || 'fr').toLowerCase().indexOf('en') === 0 ? 'en' : 'fr';
+    d.lang = lg;
+    var p = localStorage.getItem('erepeat_theme');
+    var dark = p === 'dark' || (p !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    d.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dark ? '#0b1226' : '#0c51dd');
+  } catch (e) { /* stockage indisponible */ }
+})();
+</script>
 </head>
 <body>
 <div id="root"></div>

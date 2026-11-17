@@ -92,9 +92,59 @@ Tests du serveur : `npm test` dans `backend/`.
 - Activer l'IA sur le VPS : `nano /opt/erepeat/app/backend/.env`, ajouter `ANTHROPIC_API_KEY=...`, puis `systemctl restart erepeat`. Chaque demande d'exercices coûte deux appels, chaque message du coach un appel. `AI_DAILY_CAP` limite le nombre d'appels par jour.
 - Le cours collé n'est pas enregistré par eRepeat AI : il est envoyé au service d'IA au moment de la demande.
 
+## Contexte béninois de l'IA (référentiel)
+
+- L'IA n'est **pas entraînée** sur des données d'Internet : le modèle de Claude ne peut pas être modifié depuis eRepeat AI, et copier des manuels ou des sujets d'examen protégés poserait un problème de droits. À la place, le serveur ajoute à chaque demande un **référentiel béninois** écrit et relisible : `backend/benin.js`.
+- Il contient : le cadre scolaire (primaire, collège, lycée, CEP, BEPC, baccalauréat, approche par compétences), des repères vérifiés (pays voisins, capitale, 12 départements et chefs-lieux, Dahomey, indépendance du 1er août 1960, climat, productions), des consignes par matière (marché, F CFA, zémidjan, paludisme, noms et lieux du Bénin, etc.) et la liste des sources consultées (`SOURCES`).
+- Le correcteur indépendant reçoit les mêmes repères : une question qui les contredit est rejetée, et un fait béninois qu'il ne peut pas confirmer fait aussi rejeter la question.
+- Limites : ce n'est pas le programme officiel mot pour mot (les programmes détaillés par classe n'ont pas été trouvés en accès libre) ; les chefs-lieux sont à confirmer (des sources plus anciennes en citent d'autres pour l'Atlantique, les Collines, le Plateau et le Couffo) ; **faites relire `backend/benin.js` par un enseignant béninois**, puis corrigez-le au besoin.
+- Pour aller plus loin, avec vos propres sources (programmes officiels, manuels dont vous avez les droits, cours de vos répétiteurs) : ajouter leurs extraits dans ce fichier ou une banque de questions relue par des enseignants.
+
+## Langue et apparence
+
+- Le français et l'anglais sont disponibles partout (accueil, inscription, profil, e-mails, messages d'erreur du serveur). Le choix se fait sur l'écran d'accueil ou dans le profil ; changer de langue recharge la page.
+- Trois apparences : clair, sombre, automatique (suit le téléphone). Le choix est gardé sur l'appareil.
+- Les traductions anglaises sont dans `frontend/src/lib/en.js` (clé : le texte français) et `backend/i18n.js`. **Elles sont à faire relire par un anglophone.** Les exercices de grammaire française restent volontairement en français, et les contenus écrits par les utilisateurs ne sont pas traduits.
+
+## Annuaire des répétiteurs, avis et suivi par le parent
+
+- **Annuaire** : un parent (onglet « Répétiteurs ») cherche par matière, classe, ville, lieu des cours et prix, voit le profil, les avis, puis envoie une **demande de contact**. Le numéro et l'e-mail du parent ne sont jamais montrés : si le répétiteur accepte, les deux s'écrivent dans « Messages ».
+- **Répétiteur** : dans l'onglet « Annuaire », il remplit son profil public (présentation, matières, classes, ville, lieux, tarif, diplôme, expérience, charte) puis demande la validation. Il peut suivre des élèves **sans aucune validation** (matricule de l'élève) : la validation ne sert qu'à figurer dans l'annuaire.
+- **Validation par l'équipe** : les comptes dont l'e-mail figure dans `ADMIN_EMAILS` (séparés par des virgules) voient « Espace Équipe » dans leur profil. Ils publient ou refusent (motif obligatoire) ; le répétiteur reçoit un e-mail. Sur le VPS : `nano /opt/erepeat/app/backend/.env`, ajouter `ADMIN_EMAILS=votre@email.com`, puis `systemctl restart erepeat`. Le compte doit déjà exister et être validé.
+- **Avis** : seul un parent dont l'enfant est lié au répétiteur peut le noter (1 à 5 étoiles, commentaire facultatif, un avis par parent, modifiable).
+- **Suivi par le parent** : l'onglet « Mes enfants » montre les cours, exercices et devoirs du répétiteur avec leur date limite, l'état « fait / pas encore rendu » et ouvre le contenu. Des **alertes** signalent un exercice en retard ou une inactivité de plus de 4 jours. Elles apparaissent dans l'application ; il n'y a pas encore de résumé envoyé par e-mail.
+
+## Base de connaissances de l'IA
+
+- Claude n'est pas réentraîné : le modèle ne peut pas l'être depuis la plateforme. À la place, `backend/knowledge.js` fournit à chaque demande des **repères de cours par matière et par classe** (53 fiches écrites avec nos propres mots) choisis par mots-clés, en plus du référentiel béninois.
+- Pour l'enrichir : déposer des fichiers `.json` dans le dossier `knowledge/` du dossier de données (ou celui indiqué par `KNOWLEDGE_DIR`), puis redémarrer le serveur. Chaque fichier contient une liste de notes : `{ "id": "m-thales", "subjects": ["maths"], "from": "4e", "to": "3e", "keys": ["thales", "parallele"], "text": "Théorème de Thalès : ..." }`. Matières possibles : `maths`, `pc`, `svt`, `fr`, `en`, `philo`, `eco`. Classes : `cp, ce1, ce2, cm1, cm2, 6e, 5e, 4e, 3e, 2nde, 1re, tle`. Les mots-clés sont écrits sans accents ni majuscules ; le texte est limité à 1200 caractères.
+- Sources libres à privilégier (vérifier la licence et citer l'auteur) : OpenStax (CC BY), LibreTexts, Wikiversité et Wikibooks (CC BY-SA), Khan Academy et MIT OpenCourseWare (CC BY-NC-SA, usage non commercial), programmes officiels. Ne copiez pas de manuels ni de sujets d'examen protégés.
+- Les exercices restent contrôlés par un second appel indépendant ; une relecture par des enseignants béninois reste indispensable.
+
+## Mode vocal (personnes malvoyantes ou qui ne savent pas lire)
+
+- Un bouton micro dans l'en-tête active le **kiosque vocal**, en français et en anglais : l'assistant lit chaque page, énumère les boutons avec un numéro (« options », « numéro 3 »), écrit sous la dictée (nom, e-mail, code à 6 chiffres), change de page (« accueil », « exercices », « retour »), choisit une réponse d'exercice (« réponse B »), change de langue et se désactive (« quitte le mode vocal »). « Aide » donne la liste des commandes.
+- Il utilise la voix et la reconnaissance vocale **du navigateur** (Chrome, Edge, Safari ; pas de reconnaissance sous Firefox) et demande Internet : le navigateur peut envoyer l'audio à son éditeur. Le micro doit être autorisé ; l'en-tête `Permissions-Policy` de `frontend/vercel.json` l'autorise.
+- Après chaque rechargement de page, il faut **un toucher ou une touche** pour réactiver la voix (règle des navigateurs).
+- Les langues locales du Bénin ne sont pas prises en charge. Préférez le clavier pour un mot de passe (il n'est jamais relu à voix haute).
+- **Non testé avec de vrais accents ni avec des personnes malvoyantes** : à essayer avec elles avant de le présenter comme fiable.
+
+## Projet de vie, pages légales et contact
+
+- **Projet de vie** : l'élève écrit ce qu'il veut devenir ou réussir (profil, carte « Mon projet »). Il s'affiche sur son accueil, le coach s'en sert en une phrase pour le motiver, et les parents et répétiteurs liés le voient sur sa fiche. L'élève peut l'effacer à tout moment.
+- **Confidentialité** et **Conditions d'utilisation** : pages publiques (liens sur l'accueil, l'inscription et le profil), en français et en anglais, rédigées d'après ce que fait réellement la plateforme (données enregistrées, qui voit quoi, IA et Anthropic, mode vocal, mineurs, suppression). **À faire relire par un juriste** avant l'ouverture au public ; le texte est dans `frontend/src/lib/legal.js`.
+- **Nous écrire** (`/contact`) : formulaire public pour parents, répétiteurs et autres questions. Les messages arrivent dans l'Espace Équipe, onglet « Messages reçus » (à marquer « traité »). Il n'y a pas d'e-mail automatique à l'équipe : consultez cet onglet régulièrement. Limite : 5 messages par heure et par adresse IP (`CONTACT_PER_HOUR`).
+- Volontairement **pas** inclus : tout ce qui concerne les établissements scolaires (la plateforme est dédiée à la répétition à domicile), abonnements payants et paiement Mobile Money.
+
+## Règles de liaison
+
+- Un élève est suivi par 2 parents au maximum et 6 répétiteurs au maximum. Un parent ou un répétiteur peut suivre autant d'élèves qu'il veut.
+- Un élève ne peut pas retirer son répétiteur. Un répétiteur est retiré par un parent de l'élève, ou par lui-même. L'élève peut retirer un parent. Un parent ou un répétiteur peut toujours se retirer lui-même.
+- Si un élève n'a aucun parent lié, seul le répétiteur peut mettre fin à sa propre liaison.
+
 ## Limites à connaître
 
-- Un seul serveur Render à la fois : le serveur garde ses données en mémoire et les écrit en base juste après chaque changement. Ne le dupliquez pas.
+- Un seul serveur à la fois (Render ou VPS) : le serveur garde ses données en mémoire et les écrit en base juste après chaque changement. Ne le dupliquez pas.
 - Sur ordinateur, l'application s'affiche en colonne centrée de la largeur d'un téléphone. Une vraie mise en page large viendra plus tard.
 - L'envoi par Gmail n'a pas pu être essayé depuis l'environnement de développement ; l'envoi par Brevo a été testé contre un serveur simulé, pas contre le vrai Brevo. Le premier essai réel est l'étape 7.
 - L'IA (exercices générés et coach) est prête mais **éteinte tant que `ANTHROPIC_API_KEY` n'est pas renseignée** dans `backend/.env`. Voir la section suivante.
@@ -102,3 +152,14 @@ Tests du serveur : `npm test` dans `backend/`.
 ## La suite : Spring Boot et application mobile
 
 Le serveur actuel est en Node.js (testé de bout en bout). Pour passer à Spring Boot, il faudra réécrire les mêmes routes `/api/...` : l'application React n'aura pas à changer. L'application mobile (Android et iPhone) pourra ensuite réutiliser ce même serveur.
+
+## Enquête de lancement (parents, élèves, répétiteurs)
+
+Trois questionnaires publics, sans compte, pour recueillir les difficultés de la répétition à domicile avant le lancement :
+
+- `/enquete` : page de choix ; `/enquete/parent`, `/enquete/student`, `/enquete/tutor` : les trois questionnaires.
+- Anonyme : ni nom ni établissement. Un accord de participation est obligatoire (pour les élèves : 18 ans ou accord d’un parent). La première question filtre les personnes sans expérience de répétiteur : elles envoient une seule réponse, comptée à part.
+- Après l’envoi, les parents et répétiteurs peuvent laisser un contact pour être prévenus du lancement. Ce contact va dans une liste d’attente séparée, jamais reliée aux réponses. Aucun contact n’est demandé aux élèves.
+- Résultats : espace Équipe, onglet « Enquête » (compteurs, barres par question, réponses libres, export CSV pour Excel, liste d’attente avec suppression sur demande). Il faut que votre e-mail soit dans `ADMIN_EMAILS`.
+- Limite d’envois par adresse IP : variable `SURVEY_PER_HOUR` (défaut raisonnable). Pas d’alerte e-mail à chaque réponse.
+- Sous 30 réponses par questionnaire, ce sont des impressions, pas des statistiques : l’échantillon dépend de qui vous partagez le lien.

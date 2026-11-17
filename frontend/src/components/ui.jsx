@@ -1,5 +1,6 @@
 import React from 'react';
 import { P } from '../lib/student.js';
+import { t } from '../lib/i18n.js';
 
 const Svg = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
 export const IcTarget = () => <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></Svg>;
@@ -15,6 +16,7 @@ export const TAB_ICONS = {
   coach: <Svg><path d="M4 5h16v11H9l-5 4z" /></Svg>,
   prog: <Svg><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></Svg>,
   me: <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></Svg>,
+  dir: <Svg><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></Svg>,
   works: <Svg><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></Svg>,
   kids: <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></Svg>
 };
@@ -26,9 +28,9 @@ export const Tile = ({ icon, value, label }) => (
 export function Ring({ p, size, sub }) {
   const c = 2 * Math.PI * 42, v = p === null || p === undefined ? 0 : p;
   return (
-    <div className={'ring' + (size < 90 ? ' sm' : '')} role="img" aria-label={p === null || p === undefined ? 'Pas encore de résultat' : p + ' pour cent'} style={{ width: size, height: size }}>
+    <div className={'ring' + (size < 90 ? ' sm' : '')} role="img" aria-label={p === null || p === undefined ? t('Pas encore de résultat') : p + ' pour cent'} style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="42" fill="none" stroke="#dbe5fb" strokeWidth="10" />
+        <circle cx="50" cy="50" r="42" fill="none" style={{ stroke: 'var(--track)' }} strokeWidth="10" />
         {v > 0 && <circle cx="50" cy="50" r="42" fill="none" stroke="#22a55a" strokeWidth="10" strokeLinecap="round" strokeDasharray={(c * v / 100).toFixed(1) + ' ' + c.toFixed(1)} transform="rotate(-90 50 50)" />}
       </svg>
       <div className="rv"><b>{p === null || p === undefined ? '0%' : p + '%'}</b>{sub ? <small>{sub}</small> : null}</div>
@@ -37,7 +39,7 @@ export function Ring({ p, size, sub }) {
 }
 
 export function Banner({ p }) {
-  const k = p === null || p === undefined ? ['info', 'Fais ton diagnostic pour démarrer.'] : p >= 70 ? ['ok', 'Excellent travail !'] : p >= 45 ? ['mid', 'Bonne progression, continue !'] : ['mid', 'Chaque exercice te fait avancer.'];
+  const k = p === null || p === undefined ? ['info', t('Fais ton diagnostic pour démarrer.')] : p >= 70 ? ['ok', t('Excellent travail !')] : p >= 45 ? ['mid', t('Bonne progression, continue !')] : ['mid', t('Chaque exercice te fait avancer.')];
   return <div className={'banner ' + k[0]}><IcCheck /><span>{k[1]}</span></div>;
 }
 
@@ -50,8 +52,8 @@ export function MastBar({ value }) {
 export function TopicRows({ list, s, onPick, sel, aiOn, hasLocal }) {
   return list.map(c => {
     const p = P(s, c.id);
-    const note = p === null ? ' · pas encore évalué' : '';
-    const src = hasLocal ? (hasLocal(c.id) ? '' : aiOn === false ? ' · exercices IA bientôt' : '') : '';
+    const note = p === null ? t(' · pas encore évalué') : '';
+    const src = hasLocal ? (hasLocal(c.id) ? '' : aiOn === false ? t(' · exercices IA bientôt') : '') : '';
     return (
       <button key={c.id} className={'chrow' + (sel === c.id ? ' sel' : '')} data-a="guided" data-c={c.id} aria-pressed={sel === c.id} onClick={() => onPick(c)}>
         <span className="ic">{c.ic}</span>
@@ -85,12 +87,12 @@ export function FileField({ id, label, file, onFile, onError }) {
           onChange={async e => {
             const f = e.target.files && e.target.files[0];
             if (!f) { onFile(null); setName(''); return; }
-            try { const x = await (await import('../lib/api.js')).readFile(f); onFile(x); setName(x.name + ' (' + Math.max(1, Math.round(x.size / 1024)) + ' Ko)'); }
+            try { const x = await (await import('../lib/api.js')).readFile(f); onFile(x); setName(x.name + ' (' + Math.max(1, Math.round(x.size / 1024)) + t(' Ko)')); }
             catch (er) { onError(er.message); e.target.value = ''; }
           }} />
         <span className="btn ghost sm">Choisir un fichier</span>
       </label>
-      <span className="sm2" id={id + '-n'}>{name || 'Aucun fichier choisi'} · PDF, PNG, JPEG ou WEBP, 3 Mo maximum</span>
+      <span className="sm2" id={id + '-n'}>{name || t('Aucun fichier choisi')} · PDF, PNG, JPEG ou WEBP, 3 Mo maximum</span>
     </div>
   );
 }

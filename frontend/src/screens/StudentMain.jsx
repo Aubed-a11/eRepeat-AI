@@ -11,6 +11,7 @@ import { useStudent } from '../context/Student.jsx';
 import { Banner, IcBars, IcCal, IcTarget, MastBar, Ring, Tile, TopicRows } from '../components/ui.jsx';
 import { CourseBox, SubjectChips, useFocus } from '../components/Focus.jsx';
 import { ContentsCard, TodoCard } from './Works.jsx';
+import { t, isEn, tf } from '../lib/i18n.js';
 
 const useStart = () => { const nav = useNavigate(); return (mode, chap, extra) => nav('/exercices/seance', { state: { mode, chap, ...(extra || {}) } }); };
 
@@ -36,15 +37,19 @@ export function Home() {
       <h1>Bonjour, {name} !</h1>
       <p className="sub"><span className="gradetag">{gradeName(grade)}</span>Continue sur ta lancée vers l’excellence.</p>
       <div className="stats" style={{ marginTop: 14 }}>
-        <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label="Taux de réussite" />
-        <Tile icon={<IcCal />} value={S.done.length} label="Séances suivies" />
-        <Tile icon={<IcBars />} value={streak(S) + ' j'} label="Régularité" />
+        <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label={t("Taux de réussite")} />
+        <Tile icon={<IcCal />} value={S.done.length} label={t("Séances suivies")} />
+        <Tile icon={<IcBars />} value={streak(S) + ' j'} label={t("Régularité")} />
+      </div>
+      <div className="card projcard" id="homeproject">
+        {user.project ? <><small>{t('Mon projet')}</small><b>{user.project.goal}</b></> : <><small>{t('Mon projet')}</small><b>{t('Qu’est-ce que tu veux devenir ?')}</b></>}
+        <button className="btn ghost sm" data-a="project-edit" onClick={() => nav('/profil')}>{user.project ? t('Modifier') : t('Définir mon projet')}</button>
       </div>
       <div className="card reco">
         <h2>Recommandations pour toi</h2>
-        <div className="recorow"><span className="ic">{c ? c.ic : 'D'}</span><div><b>{c ? c.name : 'Diagnostic du niveau'}</b><small>{c ? c.subjName : 'Quelques questions pour démarrer'}</small></div></div>
+        <div className="recorow"><span className="ic">{c ? c.ic : 'D'}</span><div><b>{c ? c.name : t('Diagnostic du niveau')}</b><small>{c ? c.subjName : t('Quelques questions pour démarrer')}</small></div></div>
         <p>{r.text}</p>
-        <button className="btn block" data-a={r.chap ? 'guided' : 'diag'} data-c={r.chap || ''} onClick={() => (r.chap ? start('guided', r.chap) : nav('/exercices'))}>{r.chap ? 'Commencer' : 'Choisir une matière'}</button>
+        <button className="btn block" data-a={r.chap ? 'guided' : 'diag'} data-c={r.chap || ''} onClick={() => (r.chap ? start('guided', r.chap) : nav('/exercices'))}>{r.chap ? t('Commencer') : t('Choisir une matière')}</button>
         <div className="why"><b>Pourquoi cet exercice ?</b> {r.reason}</div>
       </div>
       {asg.length ? (
@@ -70,7 +75,7 @@ export function Home() {
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><h2>Mon objectif de la semaine</h2><span className="sub">{Math.min(wd, 5)} / 5 séances</span></div>
         <div className="bar"><i style={{ width: Math.min(wd, 5) * 20 + '%' }} /></div>
-        <p className="sub" style={{ margin: '8px 0 0' }}>{wd >= 5 ? 'Objectif atteint, bravo !' : 'Encore ' + (5 - wd) + ' séance' + (5 - wd > 1 ? 's' : '') + ' pour y arriver.'}</p>
+        <p className="sub" style={{ margin: '8px 0 0' }}>{wd >= 5 ? t('Objectif atteint, bravo !') : (isEn ? (5 - wd) + ' more session' + (5 - wd > 1 ? 's' : '') + ' to go.' : 'Encore ' + (5 - wd) + ' séance' + (5 - wd > 1 ? 's' : '') + ' pour y arriver.')}</p>
       </div>
       <div className="card"><h2>Mes sujets</h2>
         {mine.length ? <TopicRows list={mine} s={S} onPick={t => start('guided', t.id)} aiOn={aiOn} hasLocal={hasLocal} /> : <p className="sub">Tu n’as pas encore travaillé de sujet. Va dans « Exercices » pour choisir une matière et un sujet de ta classe.</p>}
@@ -87,9 +92,9 @@ export function Train() {
   const aiOn = useAiOn();
   const { F, setSubj, pickTopic, setFree, setCourse } = useFocus();
   const [msg, setMsg] = useState('');
-  const subs = subjectsFor(grade);
+  const subs = subjectsFor(grade, user.serie || null);
   const subj = subs.some(x => x.id === F.subj) ? F.subj : subs[0].id;
-  const list = topicsFor(grade, subj);
+  const list = topicsFor(grade, subj, user.serie || null);
   const cur = F.tid ? CHN(F.tid) : null;
   const selOk = !!cur && (F.tid === freeId(subj) || (cur.grade === grade && cur.subj === subj));
   const tid = selOk ? F.tid : '', course = F.course.trim();
@@ -99,18 +104,18 @@ export function Train() {
   /* Un sujet peut se travailler s'il a un générateur local, ou si l'IA est activée. */
   function can(id) {
     if (hasLocal(id) || aiOn !== false) return true;
-    setMsg('Les exercices de ce sujet sont préparés par l’IA, qui n’est pas encore activée. Choisis un sujet marqué sans mention « IA bientôt », ou reviens plus tard.');
+    setMsg(t('Les exercices de ce sujet sont préparés par l’IA, qui n’est pas encore activée. Choisis un sujet marqué sans mention « IA bientôt », ou reviens plus tard.'));
     return false;
   }
   function go(mode) {
     setMsg('');
     if (mode === 'diag') {
       const ids = (aiOn !== false ? list : list.filter(t => hasLocal(t.id))).slice(0, 4).map(t => t.id);
-      if (!ids.length) { setMsg('Le diagnostic de cette matière a besoin de l’IA, qui n’est pas encore activée. Essaie une autre matière ou un sujet précis.'); return; }
+      if (!ids.length) { setMsg(t('Le diagnostic de cette matière a besoin de l’IA, qui n’est pas encore activée. Essaie une autre matière ou un sujet précis.')); return; }
       start('diag', ids[0], { diag: ids, subj });
       return;
     }
-    if (!tid) { setMsg('Choisis d’abord un sujet dans la liste, ou écris le tien.'); return; }
+    if (!tid) { setMsg(t('Choisis d’abord un sujet dans la liste, ou écris le tien.')); return; }
     if (!can(tid)) return;
     start(mode, tid, { topicName: F.topic, course: aiOn ? course : '', subj });
   }
@@ -135,7 +140,7 @@ export function Train() {
       <CourseBox value={F.course} onChange={setCourse} aiOn={aiOn} />
       <div className="card">
         <h2>3. C’est parti</h2>
-        <p className="sub">{tid ? 'Sujet choisi : ' + (cur ? (tid === freeId(subj) ? F.topic : cur.name) : '') : 'Aucun sujet choisi pour le moment.'}</p>
+        <p className="sub">{tid ? t('Sujet choisi : ') + (cur ? (tid === freeId(subj) ? F.topic : t(cur.name)) : '') : t('Aucun sujet choisi pour le moment.')}</p>
         {msg ? <div className="fb hint" role="status">{msg}</div> : null}
         <div className="actions col">
           <button className="btn big" data-a="guided" data-c={tid} onClick={() => go('guided')}>Séance guidée</button>
@@ -159,10 +164,10 @@ export function Coach() {
   const [live, setLive] = useState(null);
   const [edit, setEdit] = useState(!F.topic);
   const box = useRef(null);
-  const subs = subjectsFor(grade);
+  const subs = subjectsFor(grade, user.serie || null);
   const subj = subs.some(x => x.id === F.subj) ? F.subj : subs[0].id;
   const subjName = subjById(subj).name;
-  const hello = { role: 'assistant', content: 'Bonjour ' + name + ' ! Je suis ton assistant pédagogique eRepeat AI. Dis-moi la matière et le sujet que tu travailles, et colle ton cours si tu veux que je m’appuie dessus.' };
+  const hello = { role: 'assistant', content: tf("Bonjour {0} ! Je suis ton assistant pédagogique eRepeat AI. Dis-moi la matière et le sujet que tu travailles, et colle ton cours si tu veux que je m’appuie dessus.", name) };
   const chat = S.chat.length ? S.chat : [hello];
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [chat.length, live]);
   const ctx = { subjName, topic: F.topic, course: F.course.trim() };
@@ -184,15 +189,15 @@ export function Coach() {
     setLive(null); setBusy(false);
   }
   const suggestions = F.topic
-    ? ['Explique-moi « ' + F.topic + ' » simplement', 'Donne-moi un indice'].concat(F.course.trim() ? ['Pose-moi une question sur mon cours'] : [])
-    : ['Je ne comprends pas mon cours', 'Donne-moi un indice'];
+    ? [tf("Explique-moi « {0} » simplement", F.topic), t('Donne-moi un indice')].concat(F.course.trim() ? [t('Pose-moi une question sur mon cours')] : [])
+    : [t('Je ne comprends pas mon cours'), t('Donne-moi un indice')];
   return (
     <div className="chat">
       <div>
         <div className="eyebrow">Assistant IA · {gradeName(grade)}</div>
         <h1 style={{ fontSize: 22, marginBottom: 2 }}>Mon coach</h1>
         {!edit ? (
-          <div className="focusbar"><span>{subjName}{F.topic ? ' · ' + F.topic : ''}{F.course.trim() ? ' · cours collé' : ''}</span><button className="btn ghost sm" data-a="focus-edit" onClick={() => setEdit(true)}>Modifier</button></div>
+          <div className="focusbar"><span>{subjName}{F.topic ? ' · ' + t(F.topic) : ''}{F.course.trim() ? t(' · cours collé') : ''}</span><button className="btn ghost sm" data-a="focus-edit" onClick={() => setEdit(true)}>Modifier</button></div>
         ) : null}
       </div>
       {edit ? (
@@ -201,7 +206,7 @@ export function Coach() {
           <div className="field" style={{ marginBottom: 8 }}>
             <label htmlFor="co-topic">Sujet</label>
             <input className="in" id="co-topic" list="co-topics" placeholder="Choisis un sujet ou écris le tien" maxLength={100} value={F.topic} onChange={e => setFree(e.target.value)} />
-            <datalist id="co-topics">{topicsFor(grade, subj).map(t => <option key={t.id} value={t.name} />)}</datalist>
+            <datalist id="co-topics">{topicsFor(grade, subj, user.serie || null).map(t => <option key={t.id} value={t.name} />)}</datalist>
           </div>
           <CourseBox value={F.course} onChange={setCourse} aiOn={aiOn} />
           <button className="btn sm" data-a="focus-ok" onClick={() => setEdit(false)}>Valider</button>
@@ -218,7 +223,7 @@ export function Coach() {
         <input id="ci" placeholder="Écris ta question ici…" autoComplete="off" aria-label="Ta question" value={text} onChange={e => setText(e.target.value)} />
         <button className="btn" type="submit" data-a="send">Envoyer</button>
       </form>
-      <p className="note">{aiOn ? 'L’IA peut se tromper : vérifie les notions importantes avec ton répétiteur.' : aiOn === false ? 'L’IA n’est pas encore activée : je donne des conseils de méthode, sans lire ton cours. Elle s’en servira dès son activation.' : ' '}</p>
+      <p className="note">{aiOn ? t('L’IA peut se tromper : vérifie les notions importantes avec ton répétiteur.') : aiOn === false ? t('L’IA n’est pas encore activée : je donne des conseils de méthode, sans lire ton cours. Elle s’en servira dès son activation.') : ' '}</p>
     </div>
   );
 }
@@ -229,7 +234,7 @@ export function Progress() {
   const grade = user.grade;
   const errs = {}; S.hist.forEach(h => { if (h.tag) errs[h.tag] = (errs[h.tag] || 0) + 1; });
   const ek = Object.keys(errs).sort((a, b) => errs[b] - errs[a]), mx = ek.length ? errs[ek[0]] : 1;
-  const rk = ranked(S, grade), days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+  const rk = ranked(S, grade), days = [t('Lundi'), t('Mardi'), t('Mercredi'), t('Jeudi'), t('Vendredi')];
   const plan = rk.length ? [rk[0], rk[1] || rk[0], rk[0], rk[2] || rk[1] || rk[0], null] : [];
   const g = globalPct(S, grade), rt = rate(S);
   const ev = evaluated(S, grade);
@@ -237,11 +242,11 @@ export function Progress() {
     <>
       <h1>Résultats</h1>
       <p className="sub">Visualise tes efforts et les notions à renforcer, pour ta classe de {gradeName(grade)}.</p>
-      <div className="card res" style={{ marginTop: 14 }}><h2>Progression globale</h2><Ring p={g} size={150} sub="maîtrise moyenne" /><Banner p={g} /></div>
+      <div className="card res" style={{ marginTop: 14 }}><h2>Progression globale</h2><Ring p={g} size={150} sub={t("maîtrise moyenne")} /><Banner p={g} /></div>
       <div className="stats">
-        <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label="Taux de réussite" />
-        <Tile icon={<IcCal />} value={S.done.length} label="Séances suivies" />
-        <Tile icon={<IcBars />} value={streak(S) + ' j'} label="Régularité" />
+        <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label={t("Taux de réussite")} />
+        <Tile icon={<IcCal />} value={S.done.length} label={t("Séances suivies")} />
+        <Tile icon={<IcBars />} value={streak(S) + ' j'} label={t("Régularité")} />
       </div>
       <div className="card"><h2>Maîtrise par sujet</h2>
         {ev.length ? ev.map(c => { const p = P(S, c.id); return (
@@ -257,7 +262,7 @@ export function Progress() {
           : <p className="sub">Aucune erreur enregistrée pour le moment. Fais une séance pour analyser tes réponses.</p>}
       </div>
       <div className="card point"><h2>Ton plan de la semaine</h2>
-        {plan.length ? <div className="plan">{plan.map((c, i) => <div key={i}><b>{days[i]}</b><span>{c ? c.name + ' · ' + Math.round(P(S, c.id) * 100) + ' % maîtrisé' : 'Mini-bilan : refais un diagnostic'}</span></div>)}</div> : <p className="sub">Ton plan apparaîtra après ton premier diagnostic ou ta première séance.</p>}
+        {plan.length ? <div className="plan">{plan.map((c, i) => <div key={i}><b>{days[i]}</b><span>{c ? tf("{0} · {1} % maîtrisé", c.name, Math.round(P(S, c.id) * 100)) : t('Mini-bilan : refais un diagnostic')}</span></div>)}</div> : <p className="sub">Ton plan apparaîtra après ton premier diagnostic ou ta première séance.</p>}
         <span className="tag">Plan proposé selon ton niveau</span>
       </div>
     </>
