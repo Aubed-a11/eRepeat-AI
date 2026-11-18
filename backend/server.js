@@ -560,14 +560,17 @@ const rmFile = f => { if (f) store.delFile(f.id); };
 const studentsOf = tid => db.links.filter(l => l.adultId === tid).map(l => l.studentId);
 const person = id => { const u = db.users[id]; return u ? { id: u.id, name: u.name, matricule: u.matricule, role: u.role } : null; };
 const subOf = (wid, sid) => db.submissions.find(x => x.workId === wid && x.studentId === sid);
-const subSummary = s => (s ? { score: s.score, total: s.total, at: s.at, hasText: !!s.text, hasFile: !!s.file, feedback: !!s.feedback } : null);
+const AIMODES = ['none', 'hints', 'after'];
+const modeOf = w => (AIMODES.includes(w.aiMode) ? w.aiMode : 'hints');   // par défaut : indices seulement, la correction attend le répétiteur
+const subSummary = s => (s ? { score: s.validatedAt ? s.score : null, total: s.total, at: s.at, hasText: !!s.text, hasFile: !!s.file, feedback: !!s.feedback, validated: !!s.validatedAt } : null);
 function dropStudentFromTutor(tid, sid) {
-  db.works.forEach(w => { if (w.tutorId === tid && w.studentIds.includes(sid)) { w.studentIds = w.studentIds.filter(x => x !== sid); db.submissions.filter(x => x.workId === w.id && x.studentId === sid).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => !(x.workId === w.id && x.studentId === sid)); } });
-  db.works = db.works.filter(w => { if (w.studentIds.length) return true; rmFile(w.file); db.submissions.filter(x => x.workId === w.id).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => x.workId !== w.id); return false; });
+  db.works.forEach(w => { if (w.tutorId === tid && w.studentIds.includes(sid)) { w.studentIds = w.studentIds.filter(x => x !== sid); db.submissions.filter(x => x.workId === w.id && x.studentId === sid).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => !(x.workId === w.id && x.studentId === sid)); db.hints = db.hints.filter(h => !(h.workId === w.id && h.studentId === sid)); } });
+  db.works = db.works.filter(w => { if (w.studentIds.length) return true; rmFile(w.file); db.submissions.filter(x => x.workId === w.id).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => x.workId !== w.id); db.hints = db.hints.filter(h => h.workId !== w.id); return false; });
 }
 function purgeUserContent(u) {
-  db.works.filter(w => w.tutorId === u.id).forEach(w => { rmFile(w.file); db.submissions.filter(x => x.workId === w.id).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => x.workId !== w.id); });
+  db.works.filter(w => w.tutorId === u.id).forEach(w => { rmFile(w.file); db.submissions.filter(x => x.workId === w.id).forEach(x => rmFile(x.file)); db.submissions = db.submissions.filter(x => x.workId !== w.id); db.hints = db.hints.filter(h => h.workId !== w.id); });
   db.works = db.works.filter(w => w.tutorId !== u.id);
+  db.hints = db.hints.filter(h => h.studentId !== u.id);
   db.submissions.filter(x => x.studentId === u.id).forEach(x => rmFile(x.file));
   db.submissions = db.submissions.filter(x => x.studentId !== u.id);
   db.works.forEach(w => { w.studentIds = w.studentIds.filter(x => x !== u.id); });
@@ -576,7 +579,8 @@ function purgeUserContent(u) {
 function worksFor(sid, tid) {
   return db.works.filter(w => w.studentIds.includes(sid) && (!tid || w.tutorId === tid)).sort((a, b) => b.at - a.at).slice(0, 20).map(w => {
     const s = subOf(w.id, sid);
-    return { id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: (db.users[w.tutorId] || {}).name || '', at: w.at, due: w.due, done: !!s, score: s ? s.score : null, total: s ? s.total : null };
+    const see = !!s && (!!tid || !!s.validatedAt);
+    return { id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: (db.users[w.tutorId] || {}).name || '', at: w.at, due: w.due, done: !!s, score: see ? s.score : null, total: s ? s.total : null, validated: !!s && !!s.validatedAt, stuck: s ? (s.stuck || []).length : 0 };
   });
 }
 function cleanQuestions(arr) {
@@ -614,7 +618,7 @@ app.post('/api/works', auth, need('tutor'), wrap(async (req, res) => {
   try { file = saveFile(b.file); } catch (e) { const r = fileErr(res, e); if (r) return r; throw e; }
   const body = bodyText(b.body).slice(0, 8000);
   if (!body && !file && !questions.length) return fail(res, 400, 'empty', 'Ajoute un texte, un document ou des questions.');
-  const w = { id: crypto.randomUUID(), tutorId: req.user.id, kind: b.kind, title, subject: clean(b.subject, 40) || 'Autre', body, questions, file, studentIds: ids, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null, at: now() };
+  const w = { id: crypto.randomUUID(), tutorId: req.user.id, kind: b.kind, title, subject: clean(b.subject, 40) || 'Autre', body, questions, file, studentIds: ids, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null, at: now(), aiMode: AIMODES.includes(b.aiMode) ? b.aiMode : 'hints', needExplain: b.needExplain === true };
   db.works.push(w); save();
   res.json({ ok: true, id: w.id });
 }));
@@ -622,15 +626,30 @@ app.post('/api/works', auth, need('tutor'), wrap(async (req, res) => {
 app.get('/api/works', auth, need(['tutor', 'student']), (req, res) => {
   const u = req.user;
   if (u.role === 'tutor') {
-    return res.json({ works: db.works.filter(w => w.tutorId === u.id).sort((a, b) => b.at - a.at).map(w => ({ id: w.id, kind: w.kind, title: w.title, subject: w.subject, at: w.at, due: w.due, hasFile: !!w.file, qCount: w.questions.length, targets: w.studentIds.map(person).filter(Boolean), done: db.submissions.filter(s => s.workId === w.id).length })) });
+    return res.json({ works: db.works.filter(w => w.tutorId === u.id).sort((a, b) => b.at - a.at).map(w => ({ id: w.id, kind: w.kind, title: w.title, subject: w.subject, at: w.at, due: w.due, hasFile: !!w.file, qCount: w.questions.length, targets: w.studentIds.map(person).filter(Boolean), done: db.submissions.filter(s => s.workId === w.id).length, toReview: db.submissions.filter(s => s.workId === w.id && !s.validatedAt).length, aiMode: modeOf(w) })) });
   }
-  res.json({ works: db.works.filter(w => w.studentIds.includes(u.id)).sort((a, b) => b.at - a.at).map(w => ({ id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: person(w.tutorId), at: w.at, due: w.due, hasFile: !!w.file, qCount: w.questions.length, sub: subSummary(subOf(w.id, u.id)) })) });
+  res.json({ works: db.works.filter(w => w.studentIds.includes(u.id)).sort((a, b) => b.at - a.at).map(w => ({ id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: person(w.tutorId), at: w.at, due: w.due, hasFile: !!w.file, qCount: w.questions.length, aiMode: modeOf(w), sub: subSummary(subOf(w.id, u.id)) })) });
 });
 
-function subFull(s, w) {
+/* Ce que chacun voit d'un travail rendu. L'élève ne voit son score et sa correction qu'après la validation du répétiteur ;
+   les bonnes réponses et explications n'apparaissent que si le répétiteur a choisi « correction après validation ». */
+function subFull(s, w, viewer) {
   if (!s) return null;
-  const o = { id: s.id, score: s.score, total: s.total, text: s.text, hasFile: !!s.file, fileName: s.file && s.file.name, at: s.at, attempts: s.attempts, feedback: s.feedback };
-  if (w.questions.length) o.results = w.questions.map((q, i) => ({ ok: s.answers[i] === q.ans, mine: s.answers[i], ans: q.ans, expl: q.expl }));
+  const tutor = viewer === 'tutor', rel = tutor || !!s.validatedAt, mode = modeOf(w);
+  const o = { id: s.id, total: s.total, text: s.text, hasFile: !!s.file, fileName: s.file && s.file.name, at: s.at, attempts: s.attempts, feedback: s.feedback, validated: !!s.validatedAt, validatedAt: s.validatedAt || null, explain: s.explain || '', stuck: s.stuck || [] };
+  if (rel) o.score = s.score;
+  if (w.questions.length) {
+    o.results = w.questions.map((q, i) => {
+      const r = { mine: s.answers[i], blocked: s.answers[i] === -1 };
+      if (rel) r.ok = s.answers[i] === q.ans;
+      if (tutor || (s.validatedAt && mode === 'after')) { r.ans = q.ans; r.expl = q.expl; }
+      return r;
+    });
+  }
+  if (tutor) {
+    o.log = s.log || [];
+    o.hints = db.hints.filter(h => h.workId === w.id && h.studentId === s.studentId).map(h => ({ q: h.q, ask: h.ask, at: h.at }));
+  }
   return o;
 }
 app.get('/api/works/:id', auth, need(['tutor', 'student', 'parent']), (req, res) => {
@@ -639,14 +658,15 @@ app.get('/api/works/:id', auth, need(['tutor', 'student', 'parent']), (req, res)
   if (!w || (u.role === 'tutor' ? w.tutorId !== u.id : u.role === 'parent' ? !kids.length : !w.studentIds.includes(u.id))) return fail(res, 404, 'work', 'Contenu introuvable.');
   const base = { id: w.id, kind: w.kind, title: w.title, subject: w.subject, body: w.body, due: w.due, at: w.at, hasFile: !!w.file, fileId: w.file && w.file.id, fileName: w.file && w.file.name, tutor: person(w.tutorId) };
   if (u.role === 'tutor') {
-    base.questions = w.questions;
+    base.questions = w.questions; base.aiMode = modeOf(w); base.needExplain = !!w.needExplain;
     base.targets = w.studentIds.map(person).filter(Boolean);
-    base.submissions = db.submissions.filter(s => s.workId === w.id).map(s => Object.assign(subFull(s, w), { student: person(s.studentId), fileId: s.file && s.file.id }));
+    base.submissions = db.submissions.filter(s => s.workId === w.id).map(s => Object.assign(subFull(s, w, 'tutor'), { student: person(s.studentId), fileId: s.file && s.file.id }));
     return res.json({ work: base });
   }
   base.questions = w.questions.map(q => ({ q: q.q, opts: q.opts }));
+  base.aiMode = modeOf(w); base.needExplain = !!w.needExplain; base.ai = AI.enabled();
   if (u.role === 'parent') { base.children = kids.map(id => Object.assign({ student: person(id) }, { sub: subSummary(subOf(w.id, id)) })); return res.json({ work: base }); }
-  const s = subOf(w.id, u.id), sf = subFull(s, w);
+  const s = subOf(w.id, u.id), sf = subFull(s, w, 'student');
   if (sf && s.file) sf.fileId = s.file.id;
   res.json({ work: base, sub: sf });
 });
@@ -655,22 +675,56 @@ app.post('/api/submit/:id', auth, need('student'), wrap(async (req, res) => {
   const w = db.works.find(x => x.id === req.params.id && x.studentIds.includes(req.user.id));
   if (!w || w.kind !== 'exercice') return fail(res, 404, 'work', 'Exercice introuvable.');
   const b = req.body || {}, q = w.questions;
+  const prev = subOf(w.id, req.user.id);
+  if (prev && prev.validatedAt) return fail(res, 409, 'validated', 'Ton répétiteur a déjà validé ce travail. Demande-lui de le rouvrir si tu dois le refaire.');
   let answers = [], score = null, total = null;
   if (q.length) {
     answers = Array.isArray(b.answers) ? b.answers : [];
-    if (answers.length !== q.length || answers.some(x => !Number.isInteger(x) || x < 0 || x > 3)) return fail(res, 400, 'answers', 'Réponds à toutes les questions.');
+    if (answers.length !== q.length || answers.some(x => !Number.isInteger(x) || x < -1 || x > 3)) return fail(res, 400, 'answers', 'Réponds à toutes les questions, ou indique où tu bloques.');
     score = q.reduce((n, qq, i) => n + (answers[i] === qq.ans ? 1 : 0), 0); total = q.length;
   }
+  const stuck = (Array.isArray(b.stuck) ? b.stuck : []).slice(0, 20).map(x => ({ q: Math.round(+(x && x.q)), note: clean(x && x.note, 200) })).filter(x => Number.isInteger(x.q) && x.q >= 0 && x.q < Math.max(q.length, 1));
+  answers.forEach((a, i) => { if (a === -1 && !stuck.some(x => x.q === i)) stuck.push({ q: i, note: '' }); });
+  const explain = clean(b.explain, 600);
+  if (w.needExplain && explain.length < 10) return fail(res, 400, 'explain', 'Explique en quelques mots comment tu as fait (10 lettres au moins).');
   const text = bodyText(b.text).slice(0, 3000);
   let file = null;
   try { file = saveFile(b.file); } catch (e) { const r = fileErr(res, e); if (r) return r; throw e; }
   if (!q.length && !text && !file) return fail(res, 400, 'empty', 'Écris ta réponse ou dépose ton travail.');
-  let s = subOf(w.id, req.user.id);
-  if (!s) { s = { id: crypto.randomUUID(), workId: w.id, studentId: req.user.id, attempts: 0, feedback: null }; db.submissions.push(s); }
+  let s = prev;
+  if (!s) { s = { id: crypto.randomUUID(), workId: w.id, studentId: req.user.id, attempts: 0, feedback: null, v2: true, validatedAt: null, log: [] }; db.submissions.push(s); }
   if (file) { rmFile(s.file); s.file = file; }
-  Object.assign(s, { answers, score, total, text, at: now(), attempts: s.attempts + 1 });
+  Object.assign(s, { answers, score, total, text, stuck, explain, at: now(), attempts: s.attempts + 1 });
+  s.log = (s.log || []).concat({ at: s.at, answers, stuck: stuck.length }).slice(-10);
   save();
-  res.json({ ok: true, sub: subFull(s, w) });
+  res.json({ ok: true, sub: subFull(s, w, 'student') });
+}));
+
+/* Indice de l'IA sur un exercice du répétiteur : seulement si le répétiteur l'autorise, jamais la réponse, et chaque demande est visible pour lui. */
+const MAX_HINTS_PER_WORK = 10;
+app.post('/api/works/:id/hint', auth, need('student'), wrap(async (req, res) => {
+  const w = db.works.find(x => x.id === req.params.id && x.studentIds.includes(req.user.id));
+  if (!w || w.kind !== 'exercice') return fail(res, 404, 'work', 'Exercice introuvable.');
+  if (modeOf(w) === 'none') return fail(res, 403, 'ai_denied', 'Ton répétiteur n’a pas autorisé l’aide de l’IA sur cet exercice.');
+  const sub = subOf(w.id, req.user.id);
+  if (sub && sub.validatedAt) return fail(res, 409, 'validated', 'Ce travail est déjà validé par ton répétiteur.');
+  const b = req.body || {}, messages = AI.cleanMessages(b.messages);
+  if (!messages.length) return fail(res, 400, 'messages', 'Écris ce que tu ne comprends pas.');
+  const qi = Number.isInteger(b.q) && b.q >= 0 && b.q < w.questions.length ? b.q : null;
+  const used = db.hints.filter(h => h.workId === w.id && h.studentId === req.user.id).length;
+  if (used >= MAX_HINTS_PER_WORK) return fail(res, 429, 'hints_max', 'Tu as déjà demandé beaucoup d’indices sur cet exercice. Écris où tu bloques et laisse ton répétiteur t’aider.');
+  if (!aiGate(req, res, 'hn:', 40, 1)) return;
+  const g = AI.validGrade(req.user.grade) ? req.user.grade : null;
+  const qq = qi === null ? null : w.questions[qi];
+  try {
+    let text = await AI.hint({ lang: req.lang, name: req.user.name, grade: g, subject: w.subject, title: w.title, consigne: w.body, question: qq ? { q: qq.q, opts: qq.opts } : null, messages });
+    // Garde-fou : si la réponse reprend mot pour mot la bonne réponse, on ne l'envoie pas.
+    const leaks = (qq ? [qq] : w.questions).some(x => { const c = String(x.opts[x.ans] || '').toLowerCase(); return c.length >= 6 && text.toLowerCase().includes(c) && !String(x.q).toLowerCase().includes(c); });
+    if (leaks) text = 'Je préfère ne pas te donner la réponse : relis la question et dis-moi comment tu commencerais. Si tu bloques, note à quelle étape, ton répétiteur t’aidera.';
+    db.hints.push({ id: crypto.randomUUID(), workId: w.id, studentId: req.user.id, q: qi, ask: clean(messages[messages.length - 1].content, 200), at: now() });
+    save();
+    res.json({ text, left: MAX_HINTS_PER_WORK - used - 1 });
+  } catch (e) { aiFail(res, e); }
 }));
 
 app.post('/api/submissions/:id/feedback', auth, need('tutor'), (req, res) => {
@@ -680,11 +734,27 @@ app.post('/api/submissions/:id/feedback', auth, need('tutor'), (req, res) => {
   s.feedback = t ? { text: t, at: now() } : null; save();
   res.json({ ok: true });
 });
+app.post('/api/submissions/:id/validate', auth, need('tutor'), (req, res) => {
+  const s = db.submissions.find(x => x.id === req.params.id), w = s && db.works.find(x => x.id === s.workId && x.tutorId === req.user.id);
+  if (!w) return fail(res, 404, 'sub', 'Travail introuvable.');
+  const b = req.body || {};
+  if ('text' in b) { const t = clean(String(b.text || ''), 600); s.feedback = t ? { text: t, at: now() } : null; }
+  s.validatedAt = b.on === false ? null : (s.validatedAt || now()); save();
+  res.json({ ok: true, validated: !!s.validatedAt });
+});
+app.put('/api/works/:id/settings', auth, need('tutor'), (req, res) => {
+  const w = db.works.find(x => x.id === req.params.id && x.tutorId === req.user.id);
+  if (!w || w.kind !== 'exercice') return fail(res, 404, 'work', 'Exercice introuvable.');
+  const b = req.body || {};
+  if ('aiMode' in b) { if (!AIMODES.includes(b.aiMode)) return fail(res, 400, 'aiMode', 'Choix d’aide invalide.'); w.aiMode = b.aiMode; }
+  if ('needExplain' in b) w.needExplain = b.needExplain === true;
+  save(); res.json({ ok: true, aiMode: modeOf(w), needExplain: !!w.needExplain });
+});
 app.delete('/api/works/:id', auth, need('tutor'), (req, res) => {
   const w = db.works.find(x => x.id === req.params.id && x.tutorId === req.user.id);
   if (!w) return fail(res, 404, 'work', 'Contenu introuvable.');
   rmFile(w.file); db.submissions.filter(x => x.workId === w.id).forEach(x => rmFile(x.file));
-  db.submissions = db.submissions.filter(x => x.workId !== w.id); db.works = db.works.filter(x => x !== w); save();
+  db.submissions = db.submissions.filter(x => x.workId !== w.id); db.hints = db.hints.filter(h => h.workId !== w.id); db.works = db.works.filter(x => x !== w); save();
   res.json({ ok: true });
 });
 app.get('/api/files/:id', auth, wrap(async (req, res) => {
@@ -1031,6 +1101,8 @@ if (fs.existsSync(path.join(PUBLIC_DIR, 'index.html'))) {
 async function init() {
   db = Object.assign(emptyDb(), await store.load());
   Object.values(db.users).forEach(u => { if (u.role) ensureMat(u); });
+  // Travaux rendus avant l'arrivée de la validation par le répétiteur : considérés comme déjà validés (rien ne disparaît chez l'élève).
+  db.submissions.forEach(s => { if (!s.v2) { s.v2 = true; if (!s.validatedAt) s.validatedAt = s.at; } });
   dirty = true; await flush();
   return db;
 }

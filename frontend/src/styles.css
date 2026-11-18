@@ -290,3 +290,12 @@ textarea.in{resize:vertical;min-height:90px;font-family:inherit}
 .survey h1{margin-bottom:4px}.sqsec{margin:20px 0 6px;font-size:18px}.survey-pick{display:grid;gap:2px;text-align:left;width:100%;margin-bottom:10px}.survey-pick small{color:var(--muted)}
 .sq{margin-bottom:10px}.sq.bad{border-color:#b3392b;box-shadow:0 0 0 2px #b3392b33}.sqlabel{display:block;font-weight:700;margin-bottom:8px;line-height:1.35}.sqn{color:var(--brand)}.sq .check{display:flex;gap:10px;align-items:flex-start;padding:7px 0}.grow2{margin:10px 0}.grow2>b{display:block;font-size:14px;margin-bottom:4px}
 .barrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin:5px 0;font-size:13px}.bar{height:10px;border-radius:6px;background:var(--tint);overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}.barn{color:var(--muted);white-space:nowrap}.qres{display:grid;gap:4px}.gridres{margin-top:8px}.open{margin:6px 0 0;padding-left:18px;display:grid;gap:6px}
+
+/* Aide de l'IA réglée par le répétiteur, indices et trace des blocages */
+.hintbox { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--soft, rgba(13, 91, 220, .05)); }
+.hmsg { padding: 8px 10px; border-radius: 12px; margin: 0 0 8px; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; }
+.hmsg.user { background: var(--blue-soft, #e6efff); margin-left: 24px; }
+.hmsg.assistant { background: var(--card, #fff); border: 1px solid var(--line); margin-right: 24px; }
+.trace { margin: 8px 0; }
+.trace .tq { border-top: 1px dashed var(--line); padding: 8px 0; }
+.trace .tnote { background: rgba(255, 193, 7, .14); border-radius: 10px; padding: 6px 10px; margin: 6px 0; font-size: 14px; }

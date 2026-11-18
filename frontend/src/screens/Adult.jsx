@@ -144,7 +144,7 @@ export function Kids() {
           {(k.works || []).length ? k.works.map(w => (
             <div className="row2" key={w.id}>
               <div className="grow"><b>{w.title}</b><small>{w.kind === 'cours' ? t('Cours') : t('Exercice')} · {w.tutor}{w.due ? t(' · pour le ') + fdate(w.due + 'T12:00:00') : ''}</small></div>
-              {w.kind === 'cours' ? <span className="kindtag">Cours</span> : w.done ? <span className="st ok">{w.total ? w.score + ' / ' + w.total : t('Rendu')}</span> : <span className="st todo">À faire</span>}
+              {w.kind === 'cours' ? <span className="kindtag">Cours</span> : w.done ? (w.score !== null && w.score !== undefined ? <span className="st ok">{w.total ? w.score + ' / ' + w.total : t('Rendu')}{!par && !w.validated ? t(' · à valider') : ''}</span> : <span className="st todo">{t('Envoyé')}</span>) : <span className="st todo">À faire</span>}
               {par ? <button className="btn ghost sm" data-a="pwork" data-id={w.id} onClick={() => nav('/enfants/travail/' + w.id)}>{t('Ouvrir')}</button> : null}
             </div>
           )) : <p className="sub">Aucun cours ni exercice publié pour le moment.</p>}
@@ -212,7 +212,7 @@ export function ParentWork() {
         <div className="card"><h2>{t('Où en est votre enfant')}</h2>
           {(d.children || []).map(c => (
             <div className="row2" key={c.student.id}><div className="grow"><b>{c.student.name}</b>{c.sub ? <small>{fdate(c.sub.at)}</small> : null}</div>
-              {c.sub ? <span className="st ok">{c.sub.total ? c.sub.score + ' / ' + c.sub.total : t('Rendu')}</span> : <span className="st todo">{t('Pas encore rendu')}</span>}</div>
+              {c.sub ? (c.sub.score !== null && c.sub.score !== undefined ? <span className="st ok">{c.sub.total ? c.sub.score + ' / ' + c.sub.total : t('Rendu')}</span> : <span className="st todo">{t('Envoyé, pas encore validé par le répétiteur')}</span>) : <span className="st todo">{t('Pas encore rendu')}</span>}</div>
           ))}
         </div>
       ) : null}

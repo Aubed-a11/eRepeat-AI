@@ -12,7 +12,23 @@ import { t, tf } from '../lib/i18n.js';
 const L = 'ABCD';
 const SUBJECTS = ['Mathématiques', 'Français', 'Sciences physiques et SVT', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie', 'Autre'];
 const kindLabel = k => (k === 'cours' ? t('Cours') : t('Exercice'));
-const newBld = () => ({ kind: 'cours', title: '', subject: 'Mathématiques', body: '', due: '', ids: null, qs: [], file: null });
+const newBld = () => ({ kind: 'cours', title: '', subject: 'Mathématiques', body: '', due: '', ids: null, qs: [], file: null, aiMode: 'hints', needExplain: false });
+const MODES = [
+  ['none', 'Aucune aide', 'L’élève travaille seul. Il peut écrire où il bloque.'],
+  ['hints', 'Indices seulement', 'L’IA donne des pistes, jamais la réponse. Vous voyez chaque indice demandé. Le résultat n’apparaît qu’après votre validation.'],
+  ['after', 'Correction après validation', 'Indices pendant le travail, puis les bonnes réponses et explications une fois que vous avez validé.']
+];
+export function AiPicker({ mode, explain, onMode, onExplain }) {
+  return (
+    <div className="field" id="aipick"><label>Aide de l’IA pour cet exercice</label>
+      <div className="chips" role="group" aria-label="Aide de l’IA">
+        {MODES.map(m => <button key={m[0]} type="button" className={'chip' + (mode === m[0] ? ' on' : '')} data-a="aimode" data-v={m[0]} aria-pressed={mode === m[0]} onClick={() => onMode(m[0])}>{m[1]}</button>)}
+      </div>
+      <p className="note">{(MODES.find(m => m[0] === mode) || MODES[1])[2]}</p>
+      <label className="check"><input type="checkbox" data-a="needexplain" checked={!!explain} onChange={e => onExplain(e.target.checked)} /><span>Demander à l’élève d’expliquer sa démarche avant d’envoyer</span></label>
+    </div>
+  );
+}
 
 function Builder({ kids, onClose, onDone }) {
   const toast = useToast();
@@ -30,7 +46,7 @@ function Builder({ kids, onClose, onDone }) {
     setErr('');
     if (!ids.length) { setErr(t('Choisis au moins un élève.')); return; }
     const p = { kind: b.kind, title: b.title, subject: b.subject, body: b.body, due: b.due || undefined, studentIds: ids };
-    if (b.kind === 'exercice') p.questions = b.qs.map(q => ({ q: q.q, opts: q.opts, ans: q.ans, expl: q.expl }));
+    if (b.kind === 'exercice') { p.questions = b.qs.map(q => ({ q: q.q, opts: q.opts, ans: q.ans, expl: q.expl })); p.aiMode = b.aiMode; p.needExplain = b.needExplain; }
     if (b.file) p.file = { name: b.file.name, data: b.file.data };
     setBusy(true);
     try { await api('POST', '/works', p); await worksStore.load(true); toast(t('Publié : vos élèves peuvent travailler en ligne.')); onDone(); }
@@ -50,6 +66,7 @@ function Builder({ kids, onClose, onDone }) {
       <div className="field"><label>Destinataires</label>
         {kids.map(k => <label className="check" key={k.studentId}><input type="checkbox" data-a="btarget" checked={ids.includes(k.studentId)} onChange={() => toggle(k.studentId)} /><span>{k.name} <small>{k.matricule || ''}</small></span></label>)}
       </div>
+      {b.kind === 'exercice' ? <AiPicker mode={b.aiMode} explain={b.needExplain} onMode={v => set('aiMode', v)} onExplain={v => set('needExplain', v)} /> : null}
       {b.kind === 'exercice' ? (
         <>
           <h2 style={{ marginTop: 6 }}>Questions à choix (correction automatique)</h2>
@@ -136,7 +153,7 @@ export function TutorWorks() {
         {works === null ? <p className="sub">Chargement…</p> : works.length ? works.map(w => (
           <button key={w.id} className="chrow" data-a="openwork" onClick={() => nav('/contenus/' + w.id)}>
             <span className="ic">{w.kind === 'cours' ? 'C' : 'E'}</span>
-            <span className="tx"><b>{w.title}</b><small>{w.subject} · {w.targets.map(t => t.name).join(', ')}{w.kind === 'exercice' ? t(' · rendus : ') + w.done : ''}</small></span>
+            <span className="tx"><b>{w.title}</b><small>{w.subject} · {w.targets.map(t => t.name).join(', ')}{w.kind === 'exercice' ? t(' · rendus : ') + w.done + (w.toReview ? t(' · à valider : ') + w.toReview : '') : ''}</small></span>
             <span className={'kindtag' + (w.kind === 'exercice' ? ' ex' : '')}>{kindLabel(w.kind)}</span>
           </button>
         )) : <p className="sub">Aucun contenu publié pour le moment.</p>}
@@ -149,12 +166,51 @@ export function TutorWorks() {
 function Feedback({ s, onSent }) {
   const toast = useToast();
   const [v, setV] = useState(s.feedback ? s.feedback.text : '');
+  const call = async (body, msg) => { try { await api('POST', '/submissions/' + s.id + '/validate', body); toast(msg); onSent(); } catch (e) { toast(e.message); } };
   return (
     <>
       <div className="field" style={{ marginTop: 8 }}><label htmlFor={'fb-' + s.id}>Votre commentaire</label><textarea className="in" id={'fb-' + s.id} rows={2} maxLength={600} value={v} onChange={e => setV(e.target.value)} /></div>
-      <button className="btn sm" data-a="fbsend" onClick={async () => { try { await api('POST', '/submissions/' + s.id + '/feedback', { text: v }); toast(t('Commentaire envoyé.')); onSent(); } catch (e) { toast(e.message); } }}>Envoyer le commentaire</button>
+      <div className="actions">
+        {s.validated
+          ? <button className="btn ghost sm" data-a="reopen" onClick={() => call({ on: false }, t('Travail rouvert : l’élève peut le refaire.'))}>Rouvrir pour que l’élève le refasse</button>
+          : <button className="btn sm" data-a="validate" onClick={() => call({ text: v }, t('Validé : l’élève voit maintenant son résultat.'))}>Valider et libérer le résultat</button>}
+        <button className="btn ghost sm" data-a="fbsend" onClick={async () => { try { await api('POST', '/submissions/' + s.id + '/feedback', { text: v }); toast(t('Commentaire envoyé.')); onSent(); } catch (e) { toast(e.message); } }}>Envoyer le commentaire</button>
+      </div>
     </>
   );
+}
+
+/* Ce que le répétiteur doit voir pour savoir quoi reprendre : réponses, blocages écrits, explication, indices demandés, tentatives. */
+function Trace({ s, w }) {
+  const qs = w.questions || [];
+  const stuckBy = {}; (s.stuck || []).forEach(x => { stuckBy[x.q] = x.note; });
+  const hintBy = {}; (s.hints || []).forEach(h => { const k = h.q === null ? 'x' : h.q; hintBy[k] = (hintBy[k] || []).concat(h.ask); });
+  return (
+    <div className="trace" data-k={s.id}>
+      {qs.length ? <div className="sm2" style={{ margin: '6px 0' }}>{t('Questions à reprendre : ')}{qs.map((q, i) => ((s.results[i].blocked || !s.results[i].ok || stuckBy[i] !== undefined) ? i + 1 : null)).filter(Boolean).join(', ') || t('aucune')}</div> : null}
+      {qs.map((q, i) => {
+        const r = s.results[i], hs = hintBy[i] || [];
+        const flag = r.blocked ? t('bloqué') : r.ok ? t('juste') : t('faux');
+        return (
+          <div className="tq" key={i} data-q={i}>
+            <div><b>{i + 1}.</b> {q.q} <span className={'st ' + (r.ok ? 'ok' : 'todo')}>{flag}</span></div>
+            <div className="sm2">{r.blocked ? t('Pas de réponse') : t('Réponse de l’élève : ') + L[r.mine] + ' · ' + (q.opts[r.mine] || '')}{r.ok ? '' : t(' · bonne réponse : ') + L[r.ans] + ' · ' + (q.opts[r.ans] || '')}</div>
+            {stuckBy[i] ? <div className="tnote">{t('Où il bloque : ')}{stuckBy[i]}</div> : null}
+            {hs.length ? <div className="sm2">{t('Indices demandés (')}{hs.length}{t(') : ')}{hs.join(' / ')}</div> : null}
+          </div>
+        );
+      })}
+      {(hintBy.x || []).length ? <div className="sm2">{t('Indices demandés : ')}{hintBy.x.join(' / ')}</div> : null}
+      {s.explain ? <div className="tnote"><b>{t('Explication de l’élève : ')}</b>{s.explain}</div> : null}
+      <div className="sm2">{t('Tentatives : ')}{s.attempts} · {t('indices : ')}{(s.hints || []).length}</div>
+    </div>
+  );
+}
+
+function ModeCard({ w, onChanged }) {
+  const toast = useToast();
+  const save = async patch => { try { await api('PUT', '/works/' + w.id + '/settings', patch); onChanged(); } catch (e) { toast(e.message); } };
+  return <div className="card" id="modecard"><h2>Aide de l’IA pour cet exercice</h2><AiPicker mode={w.aiMode} explain={w.needExplain} onMode={v => save({ aiMode: v })} onExplain={v => save({ needExplain: v })} /></div>;
 }
 
 export function TutorWorkDetail() {
@@ -185,6 +241,7 @@ export function TutorWorkDetail() {
           ))}
         </div>
       ) : null}
+      {w.kind === 'exercice' ? <ModeCard w={w} onChanged={load} /> : null}
       {w.kind === 'exercice' ? (
         <div className="card"><h2>Travaux rendus ({w.submissions.length} / {w.targets.length})</h2>
           {w.targets.map(tg => {
@@ -194,8 +251,9 @@ export function TutorWorkDetail() {
               <div key={tg.id} style={{ borderTop: '1px solid var(--line)', padding: '12px 0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                   <div><b>{tg.name}</b><div className="sm2">{tg.matricule || ''} · rendu le {fdate(s.at)} · essai {s.attempts}</div></div>
-                  <span className="st ok">{s.total ? s.score + ' / ' + s.total : t('Rendu')}</span>
+                  <span className={'st ' + (s.validated ? 'ok' : 'todo')}>{(s.total ? s.score + ' / ' + s.total + ' · ' : '') + (s.validated ? t('validé') : t('à valider'))}</span>
                 </div>
+                <Trace s={s} w={w} />
                 {s.text ? <div className="pre" style={{ margin: '8px 0' }}>{s.text}</div> : null}
                 {s.hasFile ? <FileLine id={s.fileId} name={s.fileName} label={t("Fichier")} fallback="travail" /> : null}
                 <Feedback s={s} onSent={load} />

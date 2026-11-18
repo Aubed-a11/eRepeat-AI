@@ -163,3 +163,16 @@ Trois questionnaires publics, sans compte, pour recueillir les difficultés de l
 - Résultats : espace Équipe, onglet « Enquête » (compteurs, barres par question, réponses libres, export CSV pour Excel, liste d’attente avec suppression sur demande). Il faut que votre e-mail soit dans `ADMIN_EMAILS`.
 - Limite d’envois par adresse IP : variable `SURVEY_PER_HOUR` (défaut raisonnable). Pas d’alerte e-mail à chaque réponse.
 - Sous 30 réponses par questionnaire, ce sont des impressions, pas des statistiques : l’échantillon dépend de qui vous partagez le lien.
+
+## Aide de l'IA réglée par le répétiteur (devoirs en ligne)
+
+L'apprentissage est un processus : un exercice sert d'abord au répétiteur à voir où l'élève a compris et où il bloque. La plateforme est donc conçue pour que l'IA n'efface pas ce diagnostic.
+
+- **Réglage par exercice** (à la création, et modifiable ensuite dans le détail de l'exercice) : « Aucune aide » (l'élève travaille seul), « Indices seulement » (valeur par défaut : l'IA donne des pistes, jamais la réponse) ou « Correction après validation » (indices, puis bonnes réponses et explications une fois que le répétiteur a validé). Option : exiger que l'élève explique sa démarche avant d'envoyer.
+- **Côté élève** : il essaie seul, peut cocher « Je bloque sur cette question » et écrire où, puis envoie. Il ne voit ni son score ni la correction avant la validation du répétiteur. Il peut modifier son travail tant que le répétiteur n'a pas validé.
+- **Indices de l'IA** (`POST /api/works/:id/hint`) : refusés si le répétiteur a choisi « Aucune aide » ; l'IA reçoit la question mais jamais la bonne réponse ni l'explication ; un garde-fou remplace toute réponse qui reprendrait la bonne option mot pour mot ; 10 indices maximum par exercice ; chaque demande est enregistrée et visible du répétiteur.
+- **Côté répétiteur** : pour chaque travail, il voit les réponses, les questions où l'élève a dit bloquer (avec sa phrase), son explication, les indices demandés et le nombre de tentatives, puis clique « Valider et libérer le résultat » (ou « Rouvrir » pour faire refaire). Le nombre de travaux « à valider » apparaît dans la liste.
+- **Parents** : ils voient la note seulement une fois le travail validé.
+- **Travaux rendus avant cette version** : considérés comme déjà validés au démarrage du serveur (rien ne disparaît chez l'élève).
+- L'IA de révision libre (onglet Coach et séances guidées) ne donne plus la réponse finale d'un exercice : elle guide, explique la méthode sur un autre exemple et demande à l'élève de refaire.
+- Limite à connaître : ces règles réduisent le risque que l'élève copie la réponse de l'IA, elles ne l'empêchent pas s'il utilise une autre application.

@@ -10,8 +10,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const COLLECTIONS = ['users', 'codes', 'sessions', 'links', 'progress', 'assignments', 'works', 'submissions', 'messages', 'tutorProfiles', 'reviews', 'requests', 'contacts', 'surveys', 'waitlist'];
-const emptyDb = () => ({ users: {}, codes: {}, sessions: {}, links: [], progress: {}, assignments: [], works: [], submissions: [], messages: [], tutorProfiles: {}, reviews: [], requests: [], contacts: [], surveys: [], waitlist: [] });
+const COLLECTIONS = ['users', 'codes', 'sessions', 'links', 'progress', 'assignments', 'works', 'submissions', 'messages', 'tutorProfiles', 'reviews', 'requests', 'contacts', 'surveys', 'waitlist', 'hints'];
+const emptyDb = () => ({ users: {}, codes: {}, sessions: {}, links: [], progress: {}, assignments: [], works: [], submissions: [], messages: [], tutorProfiles: {}, reviews: [], requests: [], contacts: [], surveys: [], waitlist: [], hints: [] });
 
 /* Transforme la base en liste d'enregistrements { "collection/id": json } */
 function records(db) {

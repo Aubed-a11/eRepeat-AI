@@ -29,6 +29,7 @@ const mockAI = http.createServer((rq, rs) => {
       while ((m = re.exec(user))) { const a = +m[2], c = +m[4], v = m[3] === '+' ? a + c : m[3] === '×' ? a * c : a - c; const opts = m[5].trim().split('\n').map(l => l.replace(/^\s*\d+\)\s*/, '')); out.push({ id: +m[1], calc: a + m[3] + c, choice: opts.indexOf(String(v)) }); }
       return send(200, JSON.stringify(out));
     }
+    if (/ne donne JAMAIS la réponse finale/.test(sys)) return send(200, /FUITE/.test(user) ? 'La réponse est Le plus long côté, voilà.' : 'Indice : relis la question.');
     return send(200, 'Réponse du coach.');
   });
 });
@@ -112,8 +113,44 @@ smtp.listen(2525, async () => {
     r = await call('GET', '/works', null, tokS); ok(r.j.works.length === 3 && r.j.works[0].tutor.matricule.startsWith('RE-'), 'l’élève voit ses 3 contenus, avec le matricule du répétiteur');
     r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.work.questions.length === 2 && !('ans' in r.j.work.questions[0]) && r.j.sub === null, 'l’élève ne reçoit pas les bonnes réponses avant de répondre');
     r = await call('POST', '/submit/' + wq, { answers: [0] }, tokS); ok(r.s === 400, 'réponses incomplètes refusées');
-    r = await call('POST', '/submit/' + wq, { answers: [0, 1] }, tokS); ok(r.s === 200 && r.j.sub.score === 1 && r.j.sub.total === 2 && r.j.sub.results[1].ok === false && r.j.sub.results[1].ans === 0, 'correction automatique : 1/2, bonne réponse indiquée');
-    r = await call('POST', '/submit/' + wq, { answers: [0, 0] }, tokS); ok(r.s === 200 && r.j.sub.score === 2 && r.j.sub.attempts === 2, 'nouvel essai : 2/2');
+    r = await call('POST', '/submit/' + wq, { answers: [0, 1] }, tokS); ok(r.s === 200 && r.j.sub.score === undefined && r.j.sub.validated === false && r.j.sub.results[1].ok === undefined && r.j.sub.results[1].ans === undefined, 'envoi : ni score ni correction avant la validation du répétiteur');
+    r = await call('POST', '/submit/' + wq, { answers: [0, 0] }, tokS); ok(r.s === 200 && r.j.sub.attempts === 2 && r.j.sub.score === undefined, 'nouvel essai possible tant que le répétiteur n’a pas validé');
+    r = await call('POST', '/submit/' + wq, { answers: [0, 7] }, tokS); ok(r.s === 400, 'réponse hors choix refusée');
+
+    // ----- aide de l'IA réglée par le répétiteur, trace des blocages, validation
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.work.aiMode === 'hints' && r.j.work.needExplain === false, 'par défaut : indices seulement, sans explication obligatoire');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'Je ne comprends pas hypoténuse' }] }, tokS); ok(r.s === 200 && /Indice/.test(r.j.text) && r.j.left === 9, 'indice de l’IA autorisé (mode indices)');
+    const hintReq = aiCalls[aiCalls.length - 1]; ok(/ne donne JAMAIS la réponse finale/.test(hintReq.sys) && !/Elle est en face de l’angle droit/.test(hintReq.sys) && /Le plus long côté/.test(hintReq.sys), 'l’IA reçoit la question mais jamais l’explication ni la bonne réponse désignée');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'FUITE donne la réponse' }] }, tokS); ok(r.s === 200 && !/plus long côté/.test(r.j.text) && /Je préfère ne pas te donner/.test(r.j.text), 'garde-fou : une réponse qui dévoile la bonne option est remplacée');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'assistant', content: 'x' }] }, tokS); ok(r.s === 400, 'indice : message de l’élève obligatoire');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'aide' }] }, tokP); ok(r.s === 403, 'un parent ne demande pas d’indice');
+    r = await call('PUT', '/works/' + wq + '/settings', { aiMode: 'none' }, tokP); ok(r.s === 403, 'un parent ne règle pas l’aide');
+    r = await call('PUT', '/works/' + wq + '/settings', { aiMode: 'bof' }, tokT); ok(r.s === 400, 'mode d’aide invalide refusé');
+    r = await call('PUT', '/works/' + wq + '/settings', { aiMode: 'none', needExplain: true }, tokT); ok(r.s === 200 && r.j.aiMode === 'none' && r.j.needExplain === true, 'le répétiteur coupe l’IA et exige une explication');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'aide' }] }, tokS); ok(r.s === 403 && r.j.error === 'ai_denied', 'sans aide : l’IA refuse l’élève');
+    r = await call('POST', '/submit/' + wq, { answers: [0, -1], stuck: [{ q: 1, note: 'Je ne sais pas par où commencer' }] }, tokS); ok(r.s === 400 && r.j.error === 'explain', 'explication de la démarche exigée');
+    r = await call('POST', '/submit/' + wq, { answers: [0, -1], stuck: [{ q: 1, note: 'Je ne sais pas par où commencer' }], explain: 'J’ai repéré le plus long côté, mais je bloque sur le carré.' }, tokS); ok(r.s === 200 && r.j.sub.stuck.length === 1 && r.j.sub.stuck[0].q === 1 && r.j.sub.results[1].blocked === true, 'l’élève rend son travail en indiquant où il bloque');
+    r = await call('GET', '/works/' + wq, null, tokT); let ts = r.j.work.submissions[0];
+    ok(ts.score === 1 && ts.results[1].blocked && ts.results[0].ans === 0 && ts.stuck[0].note.includes('par où commencer') && /plus long côté/.test(ts.explain) && ts.hints.length === 2 && ts.hints[0].q === 0 && ts.log.length >= 3 && ts.validated === false && r.j.work.aiMode === 'none', 'le répétiteur voit le score, le blocage, l’explication, les indices demandés et les tentatives');
+    r = await call('GET', '/works', null, tokT); ok(r.j.works.find(x => x.id === wq).toReview === 1, 'le répétiteur voit combien de travaux attendent sa validation');
+    r = await call('GET', '/children', null, tokP); ok(r.j.children[0].works.find(x => x.id === wq).score === null && r.j.children[0].works.find(x => x.id === wq).validated === false, 'le parent ne voit pas la note avant la validation');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', {}, tokS); ok(r.s === 403, 'un élève ne valide pas son travail');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', { text: 'On reprend le carré ensemble jeudi.' }, tokT); ok(r.s === 200 && r.j.validated === true, 'le répétiteur valide avec un commentaire');
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.validated === true && r.j.sub.score === 1 && r.j.sub.results[0].ok === true && r.j.sub.results[1].ok === false && r.j.sub.results[1].ans === undefined && r.j.sub.feedback.text.includes('jeudi'), 'après validation (sans aide) : score et vrai/faux, mais pas la bonne réponse');
+    r = await call('PUT', '/works/' + wq + '/settings', { aiMode: 'after' }, tokT); ok(r.s === 200, 'correction après validation activée');
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.results[1].ans === 0 && /\w/.test(r.j.sub.results[0].expl || 'x'), 'mode « correction après validation » : bonne réponse visible une fois validé');
+    r = await call('POST', '/submit/' + wq, { answers: [0, 0], explain: 'Je corrige.' }, tokS); ok(r.s === 409 && r.j.error === 'validated', 'un travail validé ne se modifie plus');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', { on: false }, tokT); ok(r.s === 200 && r.j.validated === false, 'le répétiteur rouvre le travail');
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.validated === false && r.j.sub.score === undefined && r.j.sub.results[1].ans === undefined, 'rouvert : la correction se recache');
+    r = await call('POST', '/submit/' + wq, { answers: [0, 0], explain: 'J’ai refait avec 3² + 4² = 9 + 16.' }, tokS); ok(r.s === 200, 'l’élève refait son travail');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', {}, tokT); ok(r.s === 200, 'validé à nouveau (2/2)');
+    // Les indices sont plafonnés par exercice (sinon l'élève demande jusqu'à obtenir la réponse)
+    await call('POST', '/submissions/' + ts.id + '/validate', { on: false }, tokT);
+    await call('PUT', '/works/' + wq + '/settings', { aiMode: 'hints' }, tokT);
+    for (let k = 0; k < 8; k++) await call('POST', '/works/' + wq + '/hint', { q: 1, messages: [{ role: 'user', content: 'indice ' + k }] }, tokS);
+    r = await call('POST', '/works/' + wq + '/hint', { q: 1, messages: [{ role: 'user', content: 'encore' }] }, tokS); ok(r.s === 429 && r.j.error === 'hints_max', 'au-delà de 10 indices : on invite l’élève à écrire où il bloque');
+    await call('POST', '/submissions/' + ts.id + '/validate', {}, tokT);
+    await call('PUT', '/works/' + wq + '/settings', { aiMode: 'hints' }, tokT);
     r = await call('POST', '/submit/' + wf, { text: '' }, tokS); ok(r.s === 400, 'réponse libre vide refusée');
     r = await call('POST', '/submit/' + wf, { text: 'Mon marché, c’est Dantokpa.', file: { name: 'brouillon.png', data: png } }, tokS); ok(r.s === 200, 'réponse libre avec photo déposée');
     r = await call('POST', '/submit/' + wc, { text: 'x' }, tokS); ok(r.s === 404, 'on ne répond pas à un cours');
@@ -127,7 +164,7 @@ smtp.listen(2525, async () => {
     f = await dl(fid, tokP); ok(f.s === 200, 'le parent de l’élève télécharge le cours de son enfant');
     f = await dl(fid, null); ok(f.s === 401, 'téléchargement sans connexion refusé');
     r = await call('GET', '/works/' + wf, null, tokT); f = await dl(r.j.work.submissions[0].fileId, tokT); ok(f.s === 200 && f.t === 'image/png', 'le répétiteur télécharge la photo de l’élève');
-    r = await call('GET', '/children', null, tokP); const pk = r.j.children[0]; ok(pk.matricule === lc && pk.works.length === 3 && pk.works.find(x => x.id === wq).score === 2 && pk.works.filter(x => x.done).length === 2, 'le parent voit les contenus faits et la note 2/2');
+    r = await call('GET', '/children', null, tokP); const pk = r.j.children[0]; ok(pk.matricule === lc && pk.works.length === 3 && pk.works.find(x => x.id === wq).score === 2 && pk.works.filter(x => x.done).length === 2, 'le parent voit les contenus faits et la note 2/2 une fois validée');
     r = await call('GET', '/me', null, tokS);
     // messagerie
     r = await call('GET', '/threads', null, tokS); const tT = r.j.threads; ok(tT.length === 1 && tT[0].user.role === 'tutor', 'l’élève ne peut écrire qu’à son répétiteur');
@@ -367,7 +404,7 @@ smtp.listen(2525, async () => {
     r = await call('PUT', '/progress', { mastery: {}, hist: [{ t: Date.now() - 9 * 864e5, chap: 'm_eq', ok: true }], done: [] }, tokAm); ok(r.s === 200, 'progression ancienne enregistrée');
     r = await call('GET', '/children', null, tokJe); const idle = r.j.children[0].alerts.find(a => a.type === 'inactive'); ok(idle && idle.days >= 9 && idle.level === 'high', 'alerte d’inactivité : 9 jours sans exercice');
     r = await call('GET', '/works/' + wkId, null, tokJe); ok(r.s === 200 && /numérateur/.test(r.j.work.body) && r.j.work.children[0].student.name === 'Ama', 'le parent lit le cours de son enfant');
-    r = await call('GET', '/works/' + exId, null, tokJe); ok(r.s === 200 && r.j.work.questions.length === 1 && r.j.work.questions[0].ans === undefined && r.j.work.children[0].sub.score === 1, 'le parent lit l’exercice sans les réponses et voit la note');
+    r = await call('GET', '/works/' + exId, null, tokJe); ok(r.s === 200 && r.j.work.questions.length === 1 && r.j.work.questions[0].ans === undefined && r.j.work.children[0].sub.score === null && r.j.work.children[0].sub.validated === false, 'le parent lit l’exercice sans les réponses ni la note tant que le répétiteur n’a pas validé');
     r = await call('GET', '/works/' + wkId, null, tokPa); ok(r.s === 404, 'un parent sans lien ne lit pas ce cours');
     const fidA = (await call('GET', '/works/' + wkId, null, tokJe)).j.work.fileId;
     let dl2 = await dl(fidA, tokPa); ok(dl2.s === 404, 'un parent sans lien ne télécharge pas le document');

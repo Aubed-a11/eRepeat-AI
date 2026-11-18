@@ -16,6 +16,7 @@ http.createServer((rq, rs) => {
       while ((m = re.exec(user))) { const v = +m[2] + +m[3]; const opts = m[4].trim().split('\n').map(l => l.replace(/^\s*\d+\)\s*/, '')); out.push({ id: +m[1], calc: m[2] + '+' + m[3], choice: opts.indexOf(String(v)) }); }
       return send(JSON.stringify(out));
     }
+    if (/ne donne JAMAIS la réponse finale/.test(sys)) { const ex = (/<question>\n([^\n]*)/.exec(sys) || [])[1] || (/Exercice : ([^.]*)\./.exec(sys) || [])[1] || ''; return send(/FUITE/.test(user) ? 'La réponse est Le plus long côté, bien sûr.' : 'Indice IA : relis bien « ' + ex + ' » et dis-moi par quoi tu commencerais.'); }
     const cls = /classe de ([^\s.,]+)/.exec(sys), sj = /Matière travaillée : ([^.]*)\./.exec(sys), tp = /Sujet : ([^.\n]*)\./.exec(sys);
     send('Réponse IA | classe ' + (cls ? cls[1] : '?') + ' | ' + (sj ? sj[1] : '?') + ' | ' + (tp ? tp[1] : '?') + ' | ' + (/<cours>/.test(sys) ? 'cours lu' : 'sans cours'));
   });
