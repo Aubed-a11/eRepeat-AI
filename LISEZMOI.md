@@ -1,5 +1,7 @@
 # eRepeat AI : mise en ligne (Vercel + Render + Neon)
 
+**Finalité.** eRepeat AI aide l'élève entre deux séances de répétition et permet au parent de suivre le travail donné par le répétiteur. Elle ne remplace pas le répétiteur : c'est lui qui donne le travail, le corrige et décide de l'aide de l'IA. Cette phrase figure sur l'écran d'accueil ; l'onglet « Finalité » du classeur de l'enquête la confronte aux réponses.
+
 Ce dossier contient deux parties :
 
 - `frontend/` : l'application (React + Vite), installable sur téléphone et sur PC (PWA). Hébergée sur **Vercel**.
@@ -145,7 +147,7 @@ Tests du serveur : `npm test` dans `backend/`.
 ## Limites à connaître
 
 - Un seul serveur à la fois (Render ou VPS) : le serveur garde ses données en mémoire et les écrit en base juste après chaque changement. Ne le dupliquez pas.
-- Sur ordinateur, l'application s'affiche en colonne centrée de la largeur d'un téléphone. Une vraie mise en page large viendra plus tard.
+- Mise en page adaptée à l'écran : téléphone (onglets en bas), tablette (toute la largeur, contenu centré), ordinateur à partir de 1024 px (navigation à gauche, accueil en deux colonnes, trois au-delà de 1400 px). Les règles sont à la fin de `frontend/src/styles.css`.
 - L'envoi par Gmail n'a pas pu être essayé depuis l'environnement de développement ; l'envoi par Brevo a été testé contre un serveur simulé, pas contre le vrai Brevo. Le premier essai réel est l'étape 7.
 - L'IA (exercices générés et coach) est prête mais **éteinte tant que `ANTHROPIC_API_KEY` n'est pas renseignée** dans `backend/.env`. Voir la section suivante.
 
@@ -176,3 +178,12 @@ L'apprentissage est un processus : un exercice sert d'abord au répétiteur à v
 - **Travaux rendus avant cette version** : considérés comme déjà validés au démarrage du serveur (rien ne disparaît chez l'élève).
 - L'IA de révision libre (onglet Coach et séances guidées) ne donne plus la réponse finale d'un exercice : elle guide, explique la méthode sur un autre exemple et demande à l'élève de refaire.
 - Limite à connaître : ces règles réduisent le risque que l'élève copie la réponse de l'IA, elles ne l'empêchent pas s'il utilise une autre application.
+
+## Bon usage de l'IA (retours critiques n° 3 et n° 4)
+
+- **Charte de l'élève** : avant d'utiliser le coach ou les indices, l'élève lit et accepte cinq règles (essayer seul d'abord, ne jamais recopier une réponse qu'il ne sait pas expliquer, dire où il bloque, pouvoir expliquer chaque réponse en séance, vérifier avec son répétiteur). Le serveur refuse le coach et les indices tant qu'elle n'est pas acceptée (`PUT /api/ai-pact`). La date d'acceptation est enregistrée sur le compte.
+- **Page publique « Bon usage de l'IA »** (`/bon-usage-ia`, français et anglais), liée en bas de l'accueil, du profil et de l'enquête. Texte dans `frontend/src/lib/legal.js`.
+- **Explication de la démarche** : désormais demandée par défaut sur chaque nouvel exercice ; le répétiteur peut la retirer.
+- **À expliquer en séance** : en validant, le répétiteur coche les questions (ou le travail entier) que l'élève devra expliquer à l'oral à la prochaine séance. L'élève le voit avec son résultat, le parent voit le nombre de questions concernées. C'est le contrôle qui marche aussi quand l'élève a utilisé une autre application.
+- **Pas de délégation par le répétiteur** : la plateforme n'a aucune fonction qui fabrique des sujets ou corrige à la place du répétiteur ; les questions et bonnes réponses sont les siennes. Quand il y a quelque chose à reprendre (travail écrit, réponse fausse, blocage), il ne peut valider qu'avec son propre commentaire (10 lettres au moins). La charte de l'annuaire inclut l'engagement de rédiger soi-même ses sujets et ses corrections. Toute future fonction d'IA pour le répétiteur devra garder sa relecture et sa signature.
+- Limite : un commentaire obligatoire n'empêche pas un commentaire écrit par une autre IA ; la charte et l'avis des parents restent les garde-fous.

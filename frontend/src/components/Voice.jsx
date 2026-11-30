@@ -1,3 +1,4 @@
+import { Mic } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -17,7 +18,7 @@ const getSR = () => (typeof window !== 'undefined' ? window.SpeechRecognition ||
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const tag = () => (getLang() === 'en' ? 'en-GB' : 'fr-FR');
 
-const IcMic = () => <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M9 21h6" /></svg>;
+const IcMic = () => <Mic aria-hidden="true" strokeWidth={1.9} />;
 
 function kindOf(el) {
   if (el.tagName === 'SELECT') return 'select';

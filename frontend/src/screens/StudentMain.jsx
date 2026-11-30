@@ -5,6 +5,7 @@ import { TAGS } from '../lib/content.js';
 import { CHN, freeId, gradeName, subjById, subjectsFor, topicsFor } from '../lib/catalog.js';
 import { evaluated, globalPct, rate, ranked, P, reco, streak, weekDone } from '../lib/student.js';
 import { askAI, localCoach } from '../lib/coach.js';
+import AiPact from '../components/AiPact.jsx';
 import { hasLocal, useAiOn } from '../lib/exo.js';
 import { useAuth } from '../context/App.jsx';
 import { useStudent } from '../context/Student.jsx';
@@ -34,13 +35,18 @@ export function Home() {
   const mine = ranked(S, grade).slice(0, 6);
   return (
     <>
-      <h1>Bonjour, {name} !</h1>
-      <p className="sub"><span className="gradetag">{gradeName(grade)}</span>Continue sur ta lancée vers l’excellence.</p>
-      <div className="stats" style={{ marginTop: 14 }}>
-        <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label={t("Taux de réussite")} />
-        <Tile icon={<IcCal />} value={S.done.length} label={t("Séances suivies")} />
-        <Tile icon={<IcBars />} value={streak(S) + ' j'} label={t("Régularité")} />
-      </div>
+      <section className="board" aria-label={t('Mon tableau')}>
+        <div className="boardhead">
+          <h1>Bonjour, {name} !</h1>
+          <p><span className="gradetag">{gradeName(grade)}</span>Continue sur ta lancée vers l’excellence.</p>
+        </div>
+        <div className="stats">
+          <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label={t("Taux de réussite")} />
+          <Tile icon={<IcCal />} value={S.done.length} label={t("Séances suivies")} />
+          <Tile icon={<IcBars />} value={streak(S) + ' j'} label={t("Régularité")} />
+        </div>
+      </section>
+      <div className="dash">
       <div className="card projcard" id="homeproject">
         {user.project ? <><small>{t('Mon projet')}</small><b>{user.project.goal}</b></> : <><small>{t('Mon projet')}</small><b>{t('Qu’est-ce que tu veux devenir ?')}</b></>}
         <button className="btn ghost sm" data-a="project-edit" onClick={() => nav('/profil')}>{user.project ? t('Modifier') : t('Définir mon projet')}</button>
@@ -79,6 +85,7 @@ export function Home() {
       </div>
       <div className="card"><h2>Mes sujets</h2>
         {mine.length ? <TopicRows list={mine} s={S} onPick={t => start('guided', t.id)} aiOn={aiOn} hasLocal={hasLocal} /> : <p className="sub">Tu n’as pas encore travaillé de sujet. Va dans « Exercices » pour choisir une matière et un sujet de ta classe.</p>}
+      </div>
       </div>
     </>
   );
@@ -121,9 +128,8 @@ export function Train() {
   }
   return (
     <>
-      <div className="eyebrow">Exercices · {gradeName(grade)}</div>
       <h1>Que veux-tu travailler ?</h1>
-      <p className="sub">Les sujets suivent ta classe. Choisis une matière, puis un sujet, et ajoute ton cours si tu veux que l’IA s’appuie dessus.</p>
+      <p className="sub"><span className="gradetag">{gradeName(grade)}</span>Les sujets suivent ta classe. Choisis une matière, puis un sujet, et ajoute ton cours si tu veux que l’IA s’appuie dessus.</p>
       <ContentsCard />
       <div className="card" style={{ marginTop: 14 }}>
         <h2>1. Ta matière</h2>
@@ -162,7 +168,7 @@ export function Coach() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(null);
-  const [edit, setEdit] = useState(!F.topic);
+  const [edit, setEdit] = useState(false);
   const box = useRef(null);
   const subs = subjectsFor(grade, user.serie || null);
   const subj = subs.some(x => x.id === F.subj) ? F.subj : subs[0].id;
@@ -194,10 +200,9 @@ export function Coach() {
   return (
     <div className="chat">
       <div>
-        <div className="eyebrow">Assistant IA · {gradeName(grade)}</div>
-        <h1 style={{ fontSize: 22, marginBottom: 2 }}>Mon coach</h1>
+        <h1 style={{ fontSize: 22, marginBottom: 6 }}>Mon coach <span className="gradetag" style={{ verticalAlign: 'middle', marginLeft: 6 }}>{gradeName(grade)}</span></h1>
         {!edit ? (
-          <div className="focusbar"><span>{subjName}{F.topic ? ' · ' + t(F.topic) : ''}{F.course.trim() ? t(' · cours collé') : ''}</span><button className="btn ghost sm" data-a="focus-edit" onClick={() => setEdit(true)}>Modifier</button></div>
+          <div className="focusbar"><span>{subjName}{F.topic ? ' · ' + t(F.topic) : t(' · sujet libre')}{F.course.trim() ? t(' · cours collé') : ''}</span><button className="btn ghost sm" data-a="focus-edit" onClick={() => setEdit(true)}>{F.topic ? t('Modifier') : t('Choisir un sujet')}</button></div>
         ) : null}
       </div>
       {edit ? (
@@ -212,17 +217,22 @@ export function Coach() {
           <button className="btn sm" data-a="focus-ok" onClick={() => setEdit(false)}>Valider</button>
         </div>
       ) : null}
+      {!user.aiPact ? <AiPact /> : null}
       <div className="msgs" id="msgs" ref={box}>
         {chat.map((m, i) => <div key={i} className={'m ' + (m.role === 'user' ? 'me' : 'bot')}>{m.content}</div>)}
         {live ? <div className="m bot">{live}</div> : null}
       </div>
-      <div className="chips">
-        {suggestions.map(t => <button key={t} className="chip" onClick={() => send(t)}>{t}</button>)}
-      </div>
-      <form className="composer" onSubmit={e => { e.preventDefault(); send(text); }}>
-        <input id="ci" placeholder="Écris ta question ici…" autoComplete="off" aria-label="Ta question" value={text} onChange={e => setText(e.target.value)} />
-        <button className="btn" type="submit" data-a="send">Envoyer</button>
-      </form>
+      {user.aiPact ? (
+        <>
+          <div className="chips">
+            {suggestions.map(t => <button key={t} className="chip" onClick={() => send(t)}>{t}</button>)}
+          </div>
+          <form className="composer" onSubmit={e => { e.preventDefault(); send(text); }}>
+            <input id="ci" placeholder="Écris ta question ici…" autoComplete="off" aria-label="Ta question" value={text} onChange={e => setText(e.target.value)} />
+            <button className="btn" type="submit" data-a="send">Envoyer</button>
+          </form>
+        </>
+      ) : null}
       <p className="note">{aiOn ? t('L’IA peut se tromper : vérifie les notions importantes avec ton répétiteur.') : aiOn === false ? t('L’IA n’est pas encore activée : je donne des conseils de méthode, sans lire ton cours. Elle s’en servira dès son activation.') : ' '}</p>
     </div>
   );

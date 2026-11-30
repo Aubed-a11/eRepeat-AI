@@ -13,7 +13,7 @@ import { AdultHome, Kids, ParentWork } from './screens/Adult.jsx';
 import { Directory, TutorPage } from './screens/Directory.jsx';
 import TutorSpace from './screens/TutorSpace.jsx';
 import Team from './screens/Team.jsx';
-import { Contact, Privacy, Terms } from './screens/Legal.jsx';
+import { AiUse, Contact, Privacy, Terms } from './screens/Legal.jsx';
 import { Survey, SurveyHub } from './screens/Survey.jsx';
 import Voice from './components/Voice.jsx';
 import { Chat, Threads } from './screens/Messages.jsx';
@@ -56,11 +56,11 @@ function Layout({ children }) {
     return TABS[user.role].find(x => x[0] === t)[2] === path;
   };
   return (
-    <div id="shell">
+    <div id="shell" className={tabs ? 'withtabs' : 'notabs'}>
       <header id="top">
         <div className="brand"><img className="mark" src={mark} alt="" /><div><b>eRepeat <i>AI</i></b><small>Apprendre • Répéter • Réussir</small></div></div>
         <div className="hright">
-          <button className="homebtn" data-a="home" aria-label={t('Accueil')} title={t('Accueil')} onClick={() => nav(user ? '/accueil' : '/bienvenue')}>{TAB_ICONS.home}</button>
+          {!tabs && path !== '/bienvenue' ? <button className="homebtn" data-a="home" aria-label={t('Accueil')} title={t('Accueil')} onClick={() => nav(user ? '/accueil' : '/bienvenue')}>{TAB_ICONS.home}</button> : null}
           {user ? (
             <button className="mailbtn" data-a="msgs" onClick={() => nav('/messages')} aria-label={t('Messages') + (unread ? ' (' + unread + ' non lu' + (unread > 1 ? 's' : '') + ')' : '')}>
               <IcMail />{unread ? <span className="badge">{unread > 9 ? '9+' : unread}</span> : null}
@@ -71,9 +71,9 @@ function Layout({ children }) {
       </header>
       <main id="main" ref={main} className={flex ? 'flexmain' : ''}>{children}</main>
       {tabs ? (
-        <nav id="tabs" aria-label="Navigation" style={{ gridTemplateColumns: 'repeat(' + tabs.length + ',1fr)' }}>
+        <nav id="tabs" aria-label="Navigation" style={{ '--n': tabs.length }}>
           {tabs.map(t => (
-            <button key={t[0]} data-a="tab" data-v={t[0]} className={active(t[0]) ? 'on' : ''} aria-label={t[1]} onClick={() => nav(t[2])}>{TAB_ICONS[t[0]]}{t[1]}{t[0] === 'dir' && user.role === 'tutor' && reqs ? <span className="badge tabbadge">{reqs > 9 ? '9+' : reqs}</span> : null}</button>
+            <button key={t[0]} data-a="tab" data-v={t[0]} className={active(t[0]) ? 'on' : ''} aria-label={t[1]} aria-current={active(t[0]) ? 'page' : undefined} onClick={() => nav(t[2])}>{TAB_ICONS[t[0]]}<span className="tl">{t[1]}</span>{t[0] === 'dir' && user.role === 'tutor' && reqs ? <span className="badge tabbadge">{reqs > 9 ? '9+' : reqs}</span> : null}</button>
           ))}
         </nav>
       ) : null}
@@ -120,6 +120,7 @@ function AppRoutes() {
           <Route path="/nouveau-mot-de-passe" element={<ResetPassword />} />
           <Route path="/confidentialite" element={<Privacy />} />
           <Route path="/conditions" element={<Terms />} />
+          <Route path="/bon-usage-ia" element={<AiUse />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/enquete" element={<SurveyHub />} />
           <Route path="/enquete/:kind" element={<Survey />} />
@@ -137,6 +138,7 @@ function AppRoutes() {
         <Route path="/profil" element={<Profile />} />
         <Route path="/confidentialite" element={<Privacy />} />
         <Route path="/conditions" element={<Terms />} />
+          <Route path="/bon-usage-ia" element={<AiUse />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/enquete" element={<SurveyHub />} />
         <Route path="/enquete/:kind" element={<Survey />} />

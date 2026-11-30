@@ -1,3 +1,4 @@
+import { BookOpen, GraduationCap, Users } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -12,9 +13,9 @@ import Prefs from '../components/Prefs.jsx';
 import { LegalLinks } from './Legal.jsx';
 
 const ROLES = [
-  ['student', t('Élève'), t('Je révise mes cours avec l’IA'), <svg key="s" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 5.5c2.5-1.5 5.5-1.5 8 0V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" /><path d="M12 5.5V19" /></svg>],
-  ['parent', t('Parent'), t('Je suis les progrès de mon enfant'), <svg key="p" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></svg>],
-  ['tutor', t('Répétiteur'), t('J’accompagne mes élèves à domicile'), <svg key="t" viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4z" /><path d="M7 11.5V16c1.5 1.5 3.2 2 5 2s3.5-.5 5-2v-4.5" /></svg>]
+  ['student', t('Élève'), t('Je révise mes cours avec l’IA'), <BookOpen key="s" aria-hidden="true" strokeWidth={1.9} />],
+  ['parent', t('Parent'), t('Je suis les progrès de mon enfant'), <Users key="p" aria-hidden="true" strokeWidth={1.9} />],
+  ['tutor', t('Répétiteur'), t('J’accompagne mes élèves à domicile'), <GraduationCap key="t" aria-hidden="true" strokeWidth={1.9} />]
 ];
 const consentText = r => (r === 'student'
   ? t('J’accepte les conditions d’utilisation et le suivi pédagogique de mes résultats. J’ai l’accord de mon parent ou tuteur.')
@@ -50,15 +51,18 @@ export function Welcome() {
   return (
     <div className="welcome">
       <div className="hero"><img src={mark} alt="Logo eRepeat AI" /><b>eRepeat <i>AI</i></b><small>Apprendre • Répéter • Réussir</small></div>
-      <div>
+      <div className="wmain">
         <h1>Apprenons à ton rythme.</h1>
-        <p className="sub">Un espace pour l’élève, un pour le parent, un pour le répétiteur. Chacun crée son compte et le valide avec un code reçu par e-mail.</p>
+        <p className="sub">eRepeat AI aide l’élève entre deux séances de répétition et permet au parent de suivre le travail donné par le répétiteur. Elle ne remplace pas le répétiteur : c’est lui qui donne le travail, le corrige et décide de l’aide de l’IA.</p>
+        <ul className="rolelist">
+          {ROLES.map(r => <li key={r[0]}><span className="ic">{r[3]}</span><div><b>{r[1]}</b><small>{r[2]}</small></div></li>)}
+        </ul>
+        <button className="btn big block" data-a="go" data-v="signup" onClick={() => nav('/inscription')}>Créer un compte</button>
+        <button className="btn ghost big block" data-a="go" data-v="login" onClick={() => nav('/connexion')}>Se connecter</button>
+        <p className="note">Du CP à la Terminale. Chaque compte se valide avec un code reçu par e-mail.</p>
+        <div className="card prefscard"><Prefs /></div>
+        <LegalLinks />
       </div>
-      <button className="btn big block" data-a="go" data-v="signup" onClick={() => nav('/inscription')}>Créer un compte</button>
-      <button className="btn ghost big block" data-a="go" data-v="login" onClick={() => nav('/connexion')}>Se connecter</button>
-      <p className="note">Niveau 3e : mathématiques et français.</p>
-      <Prefs />
-      <LegalLinks />
     </div>
   );
 }

@@ -121,7 +121,7 @@ const mask = e => { const [u, d] = e.split('@'); return u.slice(0, 2) + '***@' +
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const isAdmin = u => !!u && !!u.verified && ADMIN_EMAILS.includes(u.email);
 const needAdmin = (req, res, next) => isAdmin(req.user) ? next() : fail(res, 403, 'admin', 'Réservé à l’équipe eRepeat AI.');
-const pub = u => { const o = { id: u.id, role: u.role, name: u.name, email: u.email, matricule: u.matricule }; if (u.role === 'student') { o.grade = u.grade || null; o.serie = u.serie || null; o.project = u.project || null; }
+const pub = u => { const o = { id: u.id, role: u.role, name: u.name, email: u.email, matricule: u.matricule }; if (u.role === 'student') { o.grade = u.grade || null; o.serie = u.serie || null; o.project = u.project || null; o.aiPact = hasPact(u); }
   o.lang = u.lang || 'fr'; if (isAdmin(u)) o.admin = true; return o; };
 const byEmail = e => Object.values(db.users).find(u => u.email === e);
 
@@ -354,6 +354,20 @@ app.put('/api/me', auth, need('student'), (req, res) => {
   res.json({ user: pub(req.user) });
 });
 
+/* Charte du bon usage de l'IA : l'élève l'accepte avant d'utiliser le coach ou les indices (retour critique n° 3). */
+const AI_PACT_VERSION = 1;
+const hasPact = u => !!u.aiPact && u.aiPact.v === AI_PACT_VERSION;
+app.put('/api/ai-pact', auth, need('student'), (req, res) => {
+  if ((req.body || {}).accept !== true) return fail(res, 400, 'ai_pact', 'Coche la charte pour l’accepter.');
+  req.user.aiPact = { v: AI_PACT_VERSION, at: now() }; save();
+  res.json({ user: pub(req.user) });
+});
+function pactGate(req, res) {
+  if (hasPact(req.user)) return true;
+  fail(res, 403, 'ai_pact', 'Avant d’utiliser l’IA, lis et accepte la charte du bon usage de l’IA (onglet Coach).');
+  return false;
+}
+
 /* Projet de vie : ce que l'élève veut devenir ou réussir. Il motive le coach et est visible des adultes liés. */
 app.put('/api/project', auth, need('student'), (req, res) => {
   const b = req.body || {}, goal = clean(b.goal, 120), why = clean(b.why, 240);
@@ -432,6 +446,7 @@ app.post('/api/coach', auth, need('student'), wrap(async (req, res) => {
   const messages = AI.cleanMessages(b.messages);
   if (!messages.length) return fail(res, 400, 'messages', 'Écris ta question.');
   const grade = AI.validGrade(b.grade) ? b.grade : req.user.grade;
+  if (!pactGate(req, res)) return;
   if (!aiGate(req, res, 'co:', 80, 1)) return;
   try {
     const text = await AI.coach({ lang: req.lang, name: req.user.name, grade, serie: AI.serieMode(grade) === 'none' ? null : req.user.serie || null, project: req.user.project || null, subject: SUBJECT_LIST.includes(b.subject) ? b.subject : '', topic: AI.str(b.topic, 100), course: courseText(b.course), messages });
@@ -580,7 +595,7 @@ function worksFor(sid, tid) {
   return db.works.filter(w => w.studentIds.includes(sid) && (!tid || w.tutorId === tid)).sort((a, b) => b.at - a.at).slice(0, 20).map(w => {
     const s = subOf(w.id, sid);
     const see = !!s && (!!tid || !!s.validatedAt);
-    return { id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: (db.users[w.tutorId] || {}).name || '', at: w.at, due: w.due, done: !!s, score: see ? s.score : null, total: s ? s.total : null, validated: !!s && !!s.validatedAt, stuck: s ? (s.stuck || []).length : 0 };
+    return { id: w.id, kind: w.kind, title: w.title, subject: w.subject, tutor: (db.users[w.tutorId] || {}).name || '', at: w.at, due: w.due, done: !!s, score: see ? s.score : null, total: s ? s.total : null, validated: !!s && !!s.validatedAt, stuck: s ? (s.stuck || []).length : 0, oral: s && s.validatedAt ? (s.oral || []).length : 0 };
   });
 }
 function cleanQuestions(arr) {
@@ -618,7 +633,7 @@ app.post('/api/works', auth, need('tutor'), wrap(async (req, res) => {
   try { file = saveFile(b.file); } catch (e) { const r = fileErr(res, e); if (r) return r; throw e; }
   const body = bodyText(b.body).slice(0, 8000);
   if (!body && !file && !questions.length) return fail(res, 400, 'empty', 'Ajoute un texte, un document ou des questions.');
-  const w = { id: crypto.randomUUID(), tutorId: req.user.id, kind: b.kind, title, subject: clean(b.subject, 40) || 'Autre', body, questions, file, studentIds: ids, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null, at: now(), aiMode: AIMODES.includes(b.aiMode) ? b.aiMode : 'hints', needExplain: b.needExplain === true };
+  const w = { id: crypto.randomUUID(), tutorId: req.user.id, kind: b.kind, title, subject: clean(b.subject, 40) || 'Autre', body, questions, file, studentIds: ids, due: /^\d{4}-\d{2}-\d{2}$/.test(b.due || '') ? b.due : null, at: now(), aiMode: AIMODES.includes(b.aiMode) ? b.aiMode : 'hints', needExplain: b.needExplain !== false };
   db.works.push(w); save();
   res.json({ ok: true, id: w.id });
 }));
@@ -636,7 +651,7 @@ app.get('/api/works', auth, need(['tutor', 'student']), (req, res) => {
 function subFull(s, w, viewer) {
   if (!s) return null;
   const tutor = viewer === 'tutor', rel = tutor || !!s.validatedAt, mode = modeOf(w);
-  const o = { id: s.id, total: s.total, text: s.text, hasFile: !!s.file, fileName: s.file && s.file.name, at: s.at, attempts: s.attempts, feedback: s.feedback, validated: !!s.validatedAt, validatedAt: s.validatedAt || null, explain: s.explain || '', stuck: s.stuck || [] };
+  const o = { id: s.id, total: s.total, text: s.text, hasFile: !!s.file, fileName: s.file && s.file.name, at: s.at, attempts: s.attempts, feedback: s.feedback, validated: !!s.validatedAt, validatedAt: s.validatedAt || null, explain: s.explain || '', stuck: s.stuck || [], oral: s.validatedAt ? s.oral || [] : [] };
   if (rel) o.score = s.score;
   if (w.questions.length) {
     o.results = w.questions.map((q, i) => {
@@ -647,6 +662,7 @@ function subFull(s, w, viewer) {
     });
   }
   if (tutor) {
+    o.oral = s.oral || [];
     o.log = s.log || [];
     o.hints = db.hints.filter(h => h.workId === w.id && h.studentId === s.studentId).map(h => ({ q: h.q, ask: h.ask, at: h.at }));
   }
@@ -713,6 +729,7 @@ app.post('/api/works/:id/hint', auth, need('student'), wrap(async (req, res) => 
   const qi = Number.isInteger(b.q) && b.q >= 0 && b.q < w.questions.length ? b.q : null;
   const used = db.hints.filter(h => h.workId === w.id && h.studentId === req.user.id).length;
   if (used >= MAX_HINTS_PER_WORK) return fail(res, 429, 'hints_max', 'Tu as déjà demandé beaucoup d’indices sur cet exercice. Écris où tu bloques et laisse ton répétiteur t’aider.');
+  if (!pactGate(req, res)) return;
   if (!aiGate(req, res, 'hn:', 40, 1)) return;
   const g = AI.validGrade(req.user.grade) ? req.user.grade : null;
   const qq = qi === null ? null : w.questions[qi];
@@ -734,11 +751,31 @@ app.post('/api/submissions/:id/feedback', auth, need('tutor'), (req, res) => {
   s.feedback = t ? { text: t, at: now() } : null; save();
   res.json({ ok: true });
 });
+/* Il y a quelque chose à reprendre : travail écrit ou déposé, réponse fausse, question bloquée. */
+function needsComment(s, w) {
+  if (!w.questions.length) return true;
+  if ((s.stuck || []).length) return true;
+  return w.questions.some((q, i) => s.answers[i] !== q.ans);
+}
+/* Questions que l'élève devra expliquer à l'oral à la prochaine séance (-1 : le travail entier). */
+function cleanOral(v, w) {
+  if (!Array.isArray(v)) return [];
+  const n = w.questions.length, out = [];
+  v.slice(0, 20).forEach(x => { const i = Math.round(+x); if (Number.isInteger(i) && (n ? i >= 0 && i < n : i === -1) && !out.includes(i)) out.push(i); });
+  return out.sort((a, b) => a - b);
+}
 app.post('/api/submissions/:id/validate', auth, need('tutor'), (req, res) => {
   const s = db.submissions.find(x => x.id === req.params.id), w = s && db.works.find(x => x.id === s.workId && x.tutorId === req.user.id);
   if (!w) return fail(res, 404, 'sub', 'Travail introuvable.');
   const b = req.body || {};
-  if ('text' in b) { const t = clean(String(b.text || ''), 600); s.feedback = t ? { text: t, at: now() } : null; }
+  const fb = 'text' in b ? clean(String(b.text || ''), 600) : (s.feedback ? s.feedback.text : '');
+  if (b.on !== false) {
+    // Retour critique n° 4 : la correction reste celle du répétiteur. Dès qu'il y a quelque chose à reprendre
+    // (travail écrit, réponse fausse, blocage), il valide avec son propre commentaire.
+    if (needsComment(s, w) && fb.length < 10) return fail(res, 400, 'feedback', 'Écrivez votre propre commentaire avant de valider (10 lettres au moins) : ce qui est compris, ce qui est à reprendre.');
+    if ('oral' in b) s.oral = cleanOral(b.oral, w);
+  }
+  if ('text' in b) s.feedback = fb ? { text: fb, at: now() } : null;
   s.validatedAt = b.on === false ? null : (s.validatedAt || now()); save();
   res.json({ ok: true, validated: !!s.validatedAt });
 });

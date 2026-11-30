@@ -108,8 +108,11 @@ smtp.listen(2525, async () => {
     r = await call('POST', '/works', { kind: 'cours', title: 'Faux', body: 'x', file: { name: 'a.pdf', data: Buffer.from('<html><script>alert(1)</script></html>').toString('base64') } }, tokT); ok(r.s === 400 && r.j.error === 'file', 'faux PDF (HTML déguisé) refusé');
     r = await call('POST', '/works', { kind: 'cours', title: 'Trop gros', body: 'x', file: { name: 'a.pdf', data: Buffer.concat([Buffer.from('%PDF'), Buffer.alloc(3.2 * 1024 * 1024)]).toString('base64') } }, tokT); ok(r.s === 400 && /3 Mo/.test(r.j.message), 'fichier de plus de 3 Mo refusé');
     r = await call('POST', '/works', { kind: 'exercice', title: 'Questions', questions: [{ q: 'Une seule réponse', opts: ['a', ''], ans: 0 }] }, tokT); ok(r.s === 400 && r.j.error === 'questions', 'question avec une seule réponse refusée');
-    r = await call('POST', '/works', { kind: 'exercice', title: 'Quiz Pythagore', subject: 'Mathématiques', due: '2026-12-01', questions: [{ q: 'Hypoténuse ?', opts: ['Le plus long côté', 'Le plus court côté', 'Un angle'], ans: 0, expl: 'Elle est en face de l’angle droit.' }, { q: '3² + 4² = ?', opts: ['25', '49', '12', '7'], ans: 0 }] }, tokT); ok(r.s === 200, 'exercice à choix publié'); const wq = r.j.id;
-    r = await call('POST', '/works', { kind: 'exercice', title: 'Rédaction', body: 'Décris ton marché préféré.' }, tokT); ok(r.s === 200, 'exercice à réponse libre publié'); const wf = r.j.id;
+    r = await call('POST', '/works', { kind: 'exercice', title: 'Quiz Pythagore', subject: 'Mathématiques', due: '2026-12-01', needExplain: false, questions: [{ q: 'Hypoténuse ?', opts: ['Le plus long côté', 'Le plus court côté', 'Un angle'], ans: 0, expl: 'Elle est en face de l’angle droit.' }, { q: '3² + 4² = ?', opts: ['25', '49', '12', '7'], ans: 0 }] }, tokT); ok(r.s === 200, 'exercice à choix publié'); const wq = r.j.id;
+    r = await call('POST', '/works', { kind: 'exercice', title: 'Rédaction', body: 'Décris ton marché préféré.', needExplain: false }, tokT); ok(r.s === 200, 'exercice à réponse libre publié'); const wf = r.j.id;
+    r = await call('POST', '/works', { kind: 'exercice', title: 'Défaut', body: 'Consigne.' }, tokT); const wd = r.j.id;
+    r = await call('GET', '/works/' + wd, null, tokT); ok(r.j.work.needExplain === true, 'par défaut, l’élève doit expliquer sa démarche (retour n° 3)');
+    await call('DELETE', '/works/' + wd, null, tokT);
     r = await call('GET', '/works', null, tokS); ok(r.j.works.length === 3 && r.j.works[0].tutor.matricule.startsWith('RE-'), 'l’élève voit ses 3 contenus, avec le matricule du répétiteur');
     r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.work.questions.length === 2 && !('ans' in r.j.work.questions[0]) && r.j.sub === null, 'l’élève ne reçoit pas les bonnes réponses avant de répondre');
     r = await call('POST', '/submit/' + wq, { answers: [0] }, tokS); ok(r.s === 400, 'réponses incomplètes refusées');
@@ -118,7 +121,13 @@ smtp.listen(2525, async () => {
     r = await call('POST', '/submit/' + wq, { answers: [0, 7] }, tokS); ok(r.s === 400, 'réponse hors choix refusée');
 
     // ----- aide de l'IA réglée par le répétiteur, trace des blocages, validation
-    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.work.aiMode === 'hints' && r.j.work.needExplain === false, 'par défaut : indices seulement, sans explication obligatoire');
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.work.aiMode === 'hints' && r.j.work.needExplain === false, 'indices seulement, explication désactivée par le répétiteur');
+    r = await call('GET', '/me', null, tokS); ok(r.j.user.aiPact === false, 'charte du bon usage de l’IA pas encore acceptée');
+    r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'aide' }] }, tokS); ok(r.s === 403 && r.j.error === 'ai_pact', 'sans la charte, pas d’indice de l’IA');
+    r = await call('POST', '/coach', { messages: [{ role: 'user', content: 'aide' }] }, tokS); ok(r.s === 403 && r.j.error === 'ai_pact', 'sans la charte, pas de coach IA');
+    r = await call('PUT', '/ai-pact', {}, tokS); ok(r.s === 400, 'charte : acceptation explicite exigée');
+    r = await call('PUT', '/ai-pact', { accept: true }, tokP); ok(r.s === 403, 'la charte élève est réservée aux élèves');
+    r = await call('PUT', '/ai-pact', { accept: true }, tokS); ok(r.s === 200 && r.j.user.aiPact === true, 'l’élève accepte la charte');
     r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'Je ne comprends pas hypoténuse' }] }, tokS); ok(r.s === 200 && /Indice/.test(r.j.text) && r.j.left === 9, 'indice de l’IA autorisé (mode indices)');
     const hintReq = aiCalls[aiCalls.length - 1]; ok(/ne donne JAMAIS la réponse finale/.test(hintReq.sys) && !/Elle est en face de l’angle droit/.test(hintReq.sys) && /Le plus long côté/.test(hintReq.sys), 'l’IA reçoit la question mais jamais l’explication ni la bonne réponse désignée');
     r = await call('POST', '/works/' + wq + '/hint', { q: 0, messages: [{ role: 'user', content: 'FUITE donne la réponse' }] }, tokS); ok(r.s === 200 && !/plus long côté/.test(r.j.text) && /Je préfère ne pas te donner/.test(r.j.text), 'garde-fou : une réponse qui dévoile la bonne option est remplacée');
@@ -135,8 +144,11 @@ smtp.listen(2525, async () => {
     r = await call('GET', '/works', null, tokT); ok(r.j.works.find(x => x.id === wq).toReview === 1, 'le répétiteur voit combien de travaux attendent sa validation');
     r = await call('GET', '/children', null, tokP); ok(r.j.children[0].works.find(x => x.id === wq).score === null && r.j.children[0].works.find(x => x.id === wq).validated === false, 'le parent ne voit pas la note avant la validation');
     r = await call('POST', '/submissions/' + ts.id + '/validate', {}, tokS); ok(r.s === 403, 'un élève ne valide pas son travail');
-    r = await call('POST', '/submissions/' + ts.id + '/validate', { text: 'On reprend le carré ensemble jeudi.' }, tokT); ok(r.s === 200 && r.j.validated === true, 'le répétiteur valide avec un commentaire');
-    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.validated === true && r.j.sub.score === 1 && r.j.sub.results[0].ok === true && r.j.sub.results[1].ok === false && r.j.sub.results[1].ans === undefined && r.j.sub.feedback.text.includes('jeudi'), 'après validation (sans aide) : score et vrai/faux, mais pas la bonne réponse');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', {}, tokT); ok(r.s === 400 && r.j.error === 'feedback', 'retour n° 4 : pas de validation sans commentaire personnel quand il y a à reprendre');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', { text: 'ok' }, tokT); ok(r.s === 400 && r.j.error === 'feedback', 'un commentaire trop court ne suffit pas');
+    r = await call('POST', '/submissions/' + ts.id + '/validate', { text: 'On reprend le carré ensemble jeudi.', oral: [1, 1, 9, 'x'] }, tokT); ok(r.s === 200 && r.j.validated === true, 'le répétiteur valide avec un commentaire');
+    r = await call('GET', '/children', null, tokP); ok(r.j.children[0].works.find(x => x.id === wq).oral === 1, 'le parent voit qu’une question sera à expliquer en séance');
+    r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.validated === true && r.j.sub.score === 1 && r.j.sub.results[0].ok === true && r.j.sub.results[1].ok === false && r.j.sub.results[1].ans === undefined && r.j.sub.feedback.text.includes('jeudi') && r.j.sub.oral.join() === '1', 'après validation (sans aide) : score et vrai/faux, question à expliquer en séance, mais pas la bonne réponse');
     r = await call('PUT', '/works/' + wq + '/settings', { aiMode: 'after' }, tokT); ok(r.s === 200, 'correction après validation activée');
     r = await call('GET', '/works/' + wq, null, tokS); ok(r.j.sub.results[1].ans === 0 && /\w/.test(r.j.sub.results[0].expl || 'x'), 'mode « correction après validation » : bonne réponse visible une fois validé');
     r = await call('POST', '/submit/' + wq, { answers: [0, 0], explain: 'Je corrige.' }, tokS); ok(r.s === 409 && r.j.error === 'validated', 'un travail validé ne se modifie plus');
@@ -155,6 +167,7 @@ smtp.listen(2525, async () => {
     r = await call('POST', '/submit/' + wf, { text: 'Mon marché, c’est Dantokpa.', file: { name: 'brouillon.png', data: png } }, tokS); ok(r.s === 200, 'réponse libre avec photo déposée');
     r = await call('POST', '/submit/' + wc, { text: 'x' }, tokS); ok(r.s === 404, 'on ne répond pas à un cours');
     r = await call('GET', '/works/' + wf, null, tokT); const sub = r.j.work.submissions[0]; ok(sub.student.name === 'Koffi' && sub.student.matricule === lc && sub.text.includes('Dantokpa') && sub.hasFile, 'le répétiteur voit le travail de Koffi avec son matricule');
+    r = await call('POST', '/submissions/' + sub.id + '/validate', {}, tokT); ok(r.s === 400 && r.j.error === 'feedback', 'travail écrit : la correction est un commentaire du répétiteur');
     r = await call('POST', '/submissions/' + sub.id + '/feedback', { text: 'Bien ! Ajoute le nom du quartier.' }, tokT); ok(r.s === 200, 'commentaire du répétiteur');
     r = await call('GET', '/works/' + wf, null, tokS); ok(r.j.sub.feedback.text.startsWith('Bien'), 'l’élève lit le commentaire');
     r = await call('POST', '/submissions/' + sub.id + '/feedback', { text: 'x' }, tokP); ok(r.s === 403, 'un parent ne commente pas');
@@ -399,7 +412,7 @@ smtp.listen(2525, async () => {
     const asgId = r.j.id;
     r = await call('GET', '/children', null, tokJe); ok(r.j.children[0].alerts.some(a => a.type === 'assignment_late' && a.id === asgId) && r.j.children[0].assignments.some(a => a.id === asgId && a.due === '2020-02-01' && a.tutor === 'Awa'), 'le parent voit le devoir et son retard');
     r = await call('POST', '/assignments/' + asgId + '/done', {}, tokAm); ok(r.s === 200, 'Ama fait son devoir');
-    r = await call('POST', '/submit/' + exId, { answers: [0] }, tokAm); ok(r.s === 200, 'Ama rend l’exercice');
+    r = await call('POST', '/submit/' + exId, { answers: [0], explain: 'Même dénominateur, j’ajoute les numérateurs.' }, tokAm); ok(r.s === 200, 'Ama rend l’exercice avec son explication');
     r = await call('GET', '/children', null, tokJe); ok(!r.j.children[0].alerts.some(a => a.type === 'assignment_late' || (a.type === 'work_soon' && a.id === exId)) && r.j.children[0].alerts.some(a => a.type === 'work_late' && a.id === lateId), 'les alertes du travail rendu disparaissent, celle de l’exercice en retard reste');
     r = await call('PUT', '/progress', { mastery: {}, hist: [{ t: Date.now() - 9 * 864e5, chap: 'm_eq', ok: true }], done: [] }, tokAm); ok(r.s === 200, 'progression ancienne enregistrée');
     r = await call('GET', '/children', null, tokJe); const idle = r.j.children[0].alerts.find(a => a.type === 'inactive'); ok(idle && idle.days >= 9 && idle.level === 'high', 'alerte d’inactivité : 9 jours sans exercice');
@@ -415,6 +428,7 @@ smtp.listen(2525, async () => {
     r = await call('GET', '/me', null, tokAm); ok(r.j.user.project && /village/.test(r.j.user.project.why), 'le projet est conservé sur le compte');
     r = await call('GET', '/children', null, tokJe); ok(r.j.children[0].project && r.j.children[0].project.goal === 'Devenir infirmière', 'le parent lié voit le projet de son enfant');
     r = await call('PUT', '/project', { goal: 'x' }, tokJe); ok(r.s === 403, 'un parent ne peut pas écrire le projet d’un élève');
+    await call('PUT', '/ai-pact', { accept: true }, tokAm);
     r = await call('POST', '/coach', { messages: [{ role: 'user', content: 'Comment réviser les fractions ?' }] }, tokAm); ok(r.s === 200, 'le coach répond avec un projet enregistré');
     r = await call('POST', '/contact', { kind: 'tutor', name: 'A', email: 'dir@ecole.bj', message: 'Je voudrais savoir comment figurer dans l’annuaire.' }); ok(r.s === 400, 'contact : nom trop court refusé');
     r = await call('POST', '/contact', { kind: 'tutor', name: 'Directeur Koffi', email: 'pas-un-mail', message: 'Je voudrais savoir comment figurer dans l’annuaire.' }); ok(r.s === 400, 'contact : e-mail invalide refusé');

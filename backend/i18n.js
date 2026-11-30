@@ -5,6 +5,9 @@ const norm = v => (String(v || '').toLowerCase().startsWith('en') ? 'en' : 'fr')
 
 /* Messages d'erreur : le français est la clé, l'anglais la valeur. */
 const EN = {
+  'Coche la charte pour l’accepter.': 'Tick the charter to accept it.',
+  'Avant d’utiliser l’IA, lis et accepte la charte du bon usage de l’IA (onglet Coach).': 'Before using the AI, read and accept the charter for using AI well (Coach tab).',
+  'Écrivez votre propre commentaire avant de valider (10 lettres au moins) : ce qui est compris, ce qui est à reprendre.': 'Write your own comment before validating (at least 10 letters): what is understood, what needs work.',
   'Enquête introuvable.': 'Survey not found.',
   'Accepte d’abord de participer à l’enquête.': 'First agree to take part in the survey.',
   'Réponds à au moins une question.': 'Answer at least one question.',

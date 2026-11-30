@@ -2,24 +2,23 @@ import React from 'react';
 import { P } from '../lib/student.js';
 import { t } from '../lib/i18n.js';
 
-const Svg = ({ children }) => <svg viewBox="0 0 24 24" aria-hidden="true">{children}</svg>;
-export const IcTarget = () => <Svg><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></Svg>;
-export const IcCal = () => <Svg><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4" /></Svg>;
-export const IcBars = () => <Svg><path d="M5 20V10M12 20V4M19 20v-7" /></Svg>;
-export const IcCheck = () => <Svg><path d="M5 12.5l4.5 4.5L19 7.5" /></Svg>;
-export const IcClock = () => <Svg><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 3h5" /></Svg>;
-export const IcPeople = () => <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></Svg>;
-export const IcMail = () => <Svg><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></Svg>;
-export const TAB_ICONS = {
-  home: <Svg><path d="M3 11l9-8 9 8" /><path d="M5 10v10h14V10" /></Svg>,
-  train: <Svg><path d="M5 4h11l3 3v13H5z" /><path d="M9 12h6M9 16h4" /></Svg>,
-  coach: <Svg><path d="M4 5h16v11H9l-5 4z" /></Svg>,
-  prog: <Svg><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></Svg>,
-  me: <Svg><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></Svg>,
-  dir: <Svg><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></Svg>,
-  works: <Svg><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></Svg>,
-  kids: <Svg><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><circle cx="17.5" cy="9" r="2.5" /><path d="M17 14.5c2.2.2 3.9 1.8 4.5 4.5" /></Svg>
-};
+import { BarChart3, BookOpen, CalendarCheck, Check, Clock, FileText, Home, Mail, MessageCircle, NotebookPen, PencilLine, Search, Target, User, Users } from 'lucide-react';
+
+/* Icônes : jeu lucide-react, trait de 1,9, couleur héritée du texte. */
+const I = C => function Icon(p) { return <C aria-hidden="true" strokeWidth={1.9} {...p} />; };
+export const IcTarget = I(Target);
+export const IcCal = I(CalendarCheck);
+export const IcBars = I(BarChart3);
+export const IcCheck = I(Check);
+export const IcClock = I(Clock);
+export const IcPeople = I(Users);
+export const IcMail = I(Mail);
+export const IcCourse = I(BookOpen);
+export const IcExercise = I(PencilLine);
+const ti = C => <C aria-hidden="true" strokeWidth={1.9} />;
+export const TAB_ICONS = { home: ti(Home), train: ti(NotebookPen), coach: ti(MessageCircle), prog: ti(BarChart3), me: ti(User), dir: ti(Search), works: ti(FileText), kids: ti(Users) };
+/* Pastille d'un contenu du répétiteur : livre pour un cours, crayon pour un exercice. */
+export const KindIc = ({ kind }) => <span className={'ic kind ' + (kind === 'cours' ? 'k-c' : 'k-e')}>{kind === 'cours' ? <IcCourse /> : <IcExercise />}</span>;
 
 export const Tile = ({ icon, value, label }) => (
   <div className="stat">{icon}<strong>{value}</strong><span>{label}</span></div>

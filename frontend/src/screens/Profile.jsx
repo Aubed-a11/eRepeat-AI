@@ -91,7 +91,7 @@ export default function Profile() {
   }
   return (
     <>
-      <div className="eyebrow">Compte</div><h1>Mon profil</h1>
+      <h1>Mon profil</h1>
       <div className="card" style={{ marginTop: 14 }}>
         <div className="row2"><div className="grow"><b>{user.name}</b><small>{user.email}</small></div><span className="pill">{ROLE_LABEL[r]}</span></div>
         {stu ? (

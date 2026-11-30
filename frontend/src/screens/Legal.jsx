@@ -28,6 +28,7 @@ function LegalPage({ kind, title }) {
 }
 export const Privacy = () => <LegalPage kind="privacy" title={t('Confidentialité')} />;
 export const Terms = () => <LegalPage kind="terms" title={t('Conditions d’utilisation')} />;
+export const AiUse = () => <LegalPage kind="aiuse" title={t('Bon usage de l’IA')} />;
 
 const KINDS = [['parent', t('Un parent')], ['tutor', t('Un répétiteur')], ['other', t('Autre')]];
 
@@ -72,6 +73,7 @@ export function LegalLinks() {
     <p className="legalinks">
       <button type="button" className="backlink" data-a="go" data-v="privacy" onClick={() => nav('/confidentialite')}>{t('Confidentialité')}</button>
       <button type="button" className="backlink" data-a="go" data-v="terms" onClick={() => nav('/conditions')}>{t('Conditions')}</button>
+      <button type="button" className="backlink" data-a="go" data-v="aiuse" onClick={() => nav('/bon-usage-ia')}>{t('Bon usage de l’IA')}</button>
       <button type="button" className="backlink" data-a="go" data-v="contact" onClick={() => nav('/contact')}>{t('Nous écrire')}</button>
     </p>
   );

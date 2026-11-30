@@ -50,7 +50,7 @@ function KidCard({ k, detail, onDetail }) {
   return (
     <div className="card">
       <div className="kidhead"><span className="ic">{k.name.charAt(0).toUpperCase()}</span><div><b>{k.name}</b><small className="mat">{k.matricule || ''}{k.grade ? ' · ' + gradeName(k.grade) + (k.serie ? t(' série ') + k.serie : '') : ''}</small><small>Dernière activité : {ago(s.last)}</small></div><Ring p={g} size={64} sub="" /></div>
-      {k.project ? <p className="tline" data-k="project"><b>{t('Projet de l’élève')}</b> {k.project.goal}{k.project.why ? ' : ' + k.project.why : ''}</p> : null}
+      {k.project ? <p className="tline projline" data-k="project"><b>{t('Projet de l’élève')}</b><span>{k.project.goal}{k.project.why ? ' (' + k.project.why + ')' : ''}</span></p> : null}
       <div className="stats" style={{ marginBottom: 10 }}>
         <Tile icon={<IcTarget />} value={s.rate === null ? '0%' : s.rate + '%'} label={t("Taux de réussite")} />
         <Tile icon={<IcCal />} value={s.week} label={t("Séances (7 j)")} />
@@ -100,16 +100,18 @@ export function AdultHome() {
   const ar = rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) + '%' : '0%';
   return (
     <>
-      {h}
-      <div className="stats" style={{ marginTop: 14 }}>
-        <Tile icon={<IcPeople />} value={kids.length} label={par ? t('Enfants suivis') : t('Élèves suivis')} />
-        {par ? <Tile icon={<IcCal />} value={wk} label={t("Séances (7 j)")} /> : <Tile icon={<IcCal />} value={pd} label={t("Devoirs en attente")} />}
-        <Tile icon={<IcTarget />} value={ar} label={t("Réussite moyenne")} />
-      </div>
+      <section className="board" aria-label={t('Mon tableau')}>
+        <div className="boardhead">{h}</div>
+        <div className="stats">
+          <Tile icon={<IcPeople />} value={kids.length} label={par ? t('Enfants suivis') : t('Élèves suivis')} />
+          {par ? <Tile icon={<IcCal />} value={wk} label={t("Séances (7 j)")} /> : <Tile icon={<IcCal />} value={pd} label={t("Devoirs en attente")} />}
+          <Tile icon={<IcTarget />} value={ar} label={t("Réussite moyenne")} />
+        </div>
+      </section>
       {alertsOf(kids).length ? <div className="card alertcard"><h2>{par ? t('À surveiller chez vos enfants') : t('À surveiller chez vos élèves')}</h2><AlertList items={alertsOf(kids).slice(0, 8)} onOpen={k => nav('/enfants', { state: { sel: kids.indexOf(k) } })} /></div>
         : <div className="card" id="noalert"><p className="sub">{par ? t('Aucune alerte : le travail de vos enfants est à jour.') : t('Aucune alerte : le travail de vos élèves est à jour.')}</p></div>}
       {par ? <button className="btn ghost block" style={{ marginBottom: 14 }} data-a="find-tutor" onClick={() => nav('/repetiteurs')}>{t('Trouver un répétiteur')}</button> : null}
-      {kids.map((k, i) => <KidCard key={k.studentId} k={k} detail={false} onDetail={() => nav('/enfants', { state: { sel: i } })} />)}
+      <div className={kids.length > 1 ? 'dash' : ''}>{kids.map((k, i) => <KidCard key={k.studentId} k={k} detail={false} onDetail={() => nav('/enfants', { state: { sel: i } })} />)}</div>
     </>
   );
 }
@@ -143,7 +145,7 @@ export function Kids() {
         <div className="card"><h2>Cours et exercices du répétiteur</h2>
           {(k.works || []).length ? k.works.map(w => (
             <div className="row2" key={w.id}>
-              <div className="grow"><b>{w.title}</b><small>{w.kind === 'cours' ? t('Cours') : t('Exercice')} · {w.tutor}{w.due ? t(' · pour le ') + fdate(w.due + 'T12:00:00') : ''}</small></div>
+              <div className="grow"><b>{w.title}</b><small>{w.kind === 'cours' ? t('Cours') : t('Exercice')} · {w.tutor}{w.due ? t(' · pour le ') + fdate(w.due + 'T12:00:00') : ''}{w.oral ? t(' · à expliquer en séance : ') + w.oral : ''}</small></div>
               {w.kind === 'cours' ? <span className="kindtag">Cours</span> : w.done ? (w.score !== null && w.score !== undefined ? <span className="st ok">{w.total ? w.score + ' / ' + w.total : t('Rendu')}{!par && !w.validated ? t(' · à valider') : ''}</span> : <span className="st todo">{t('Envoyé')}</span>) : <span className="st todo">À faire</span>}
               {par ? <button className="btn ghost sm" data-a="pwork" data-id={w.id} onClick={() => nav('/enfants/travail/' + w.id)}>{t('Ouvrir')}</button> : null}
             </div>

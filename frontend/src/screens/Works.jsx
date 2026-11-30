@@ -4,8 +4,9 @@ import { api, downloadFile } from '../lib/api.js';
 import { useWorks, worksStore } from '../lib/data.js';
 import { fdate, ftime } from '../lib/format.js';
 import { useAuth, useToast } from '../context/App.jsx';
-import { Banner, FileField, IcCheck, Ring } from '../components/ui.jsx';
+import { Banner, FileField, IcCheck, KindIc, Ring } from '../components/ui.jsx';
 import { t, tf } from '../lib/i18n.js';
+import AiPact from '../components/AiPact.jsx';
 
 const L = 'ABCD';
 const due = w => (w.due ? t(' · pour le ') + fdate(w.due + 'T12:00:00') : '');
@@ -38,7 +39,7 @@ export function ContentsCard() {
     <div className="card" style={{ marginTop: 14 }}><h2>Cours et exercices de mon répétiteur</h2>
       {works.map(w => (
         <button key={w.id} className="chrow" data-a="openwork" onClick={() => nav('/cours/' + w.id)}>
-          <span className="ic">{w.kind === 'cours' ? 'C' : 'E'}</span>
+          <KindIc kind={w.kind} />
           <span className="tx"><b>{w.title}</b><small>{w.subject} · {w.tutor ? w.tutor.name : ''}{due(w)}</small></span>
           <SubStatus w={w} />
         </button>
@@ -68,6 +69,7 @@ export function TodoCard() {
    Le score et la correction n'arrivent qu'après la validation du répétiteur. */
 function HintBox({ w, q, idx, onUsed }) {
   const toast = useToast();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [thread, setThread] = useState([]);
   const [msg, setMsg] = useState('');
@@ -82,6 +84,7 @@ function HintBox({ w, q, idx, onUsed }) {
     setBusy(false);
   }
   if (!open) return <button type="button" className="btn ghost sm" data-a="whint-open" data-q={idx} onClick={() => setOpen(true)}>Demander un indice</button>;
+  if (!user.aiPact) return <AiPact compact />;
   return (
     <div className="hintbox" data-q={idx}>
       {thread.map((m, i) => <div key={i} className={'hmsg ' + m.role}>{m.content}</div>)}
@@ -248,6 +251,11 @@ export function StudentWork() {
           <button className="btn big block" data-a="wsubmit" disabled={busy} onClick={submit}>Envoyer mon travail</button>
         </div>
       )}
+      {s && s.validated && (s.oral || []).length ? (
+        <div className="card" id="w-oral"><h2>À expliquer en séance</h2>
+          <p className="sub" style={{ margin: 0 }}>{s.oral[0] === -1 ? t('À la prochaine séance, ton répétiteur te demandera d’expliquer ton travail avec tes mots.') : tf('À la prochaine séance, ton répétiteur te demandera d’expliquer avec tes mots : {0}.', s.oral.map(i => t('question') + ' ' + (i + 1)).join(', '))} {t('Prépare-toi : relis ta démarche et ce qui t’a bloqué.')}</p>
+        </div>
+      ) : null}
       {s && s.feedback ? <div className="fb ok" role="status"><b>Commentaire de {w.tutor ? w.tutor.name : t('ton répétiteur')}</b>{s.feedback.text}</div> : null}
       {s && showRes ? <p className="note">Essai n° {s.attempts}.</p> : null}
     </>
