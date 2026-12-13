@@ -10,7 +10,7 @@ import { FileLine } from './Works.jsx';
 import { t, tf } from '../lib/i18n.js';
 
 const L = 'ABCD';
-const SUBJECTS = ['Mathématiques', 'Français', 'Sciences physiques et SVT', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie', 'Autre'];
+const SUBJECTS = ['Mathématiques', 'Français', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie', 'Éducation scientifique et technologique', 'Éducation sociale', 'Enseignements techniques', 'Sciences physiques et SVT', 'Autre'];
 const kindLabel = k => (k === 'cours' ? t('Cours') : t('Exercice'));
 const newBld = () => ({ kind: 'cours', title: '', subject: 'Mathématiques', body: '', due: '', ids: null, qs: [], file: null, aiMode: 'hints', needExplain: true });
 const MODES = [

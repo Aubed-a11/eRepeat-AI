@@ -24,7 +24,8 @@ export function GradeSelect({ id, value, onChange, label, serie, onSerie }) {
           <label htmlFor={id + '-serie'}>Ta série{mode === 'optional' ? ' (facultatif en 2nde)' : ''}</label>
           <select className="in" id={id + '-serie'} value={serie || ''} onChange={e => onSerie(e.target.value)}>
             <option value="" disabled={mode === 'required'}>{mode === 'required' ? t('Choisis ta série') : t('Pas encore de série')}</option>
-            {SERIES.map(x => <option key={x.id} value={x.id}>{x.id} : {x.name}</option>)}
+            <optgroup label={t('Enseignement général')}>{SERIES.filter(x => x.type !== 'technique').map(x => <option key={x.id} value={x.id}>{x.id} : {t(x.name)}</option>)}</optgroup>
+            <optgroup label={t('Enseignement technique')}>{SERIES.filter(x => x.type === 'technique').map(x => <option key={x.id} value={x.id}>{x.id} : {t(x.name)}</option>)}</optgroup>
           </select>
         </div>
       ) : null}

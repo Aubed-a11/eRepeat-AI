@@ -24,17 +24,19 @@ Tout est gratuit pour démarrer. Prévoyez 45 minutes la première fois.
 1. Créez un compte sur neon.tech, puis un projet (région la plus proche, par exemple Europe).
 2. Sur la page du projet, copiez la **Connection string** (elle commence par `postgresql://`). Gardez-la : c'est `DATABASE_URL`.
 
-## 3. L'envoi des e-mails : Brevo
+## 3. L'envoi des e-mails : contact@e-repeat-ai.com par Brevo
 
-Render gratuit **bloque** l'envoi d'e-mails par Gmail (ports SMTP fermés). Le serveur sait donc envoyer par Brevo, par Internet (HTTPS), ce qui fonctionne partout.
+Tous les e-mails de la plateforme (codes de connexion, nouveau code, avis de l'équipe aux répétiteurs) partent de **contact@e-repeat-ai.com**, qui est aussi l'adresse de réponse. C'est la valeur par défaut dans le code (`CONTACT_EMAIL`) : rien à écrire dans `MAIL_FROM`. L'envoi passe par Brevo, par HTTPS, ce qui fonctionne partout (VPS, Render).
 
-1. Créez un compte gratuit sur brevo.com (300 e-mails par jour).
-2. Menu **Expéditeurs, domaines et IP**, ajoutez l'expéditeur `horticeadognigbo@gmail.com` et validez le lien reçu par e-mail.
-3. Menu **SMTP et API**, onglet **Clés API**, créez une clé. Gardez-la : c'est `BREVO_API_KEY`.
+1. Créez un compte sur brevo.com (gratuit, 300 e-mails par jour).
+2. Menu **Expéditeurs, domaines et IP**, onglet **Domaines** : ajoutez `e-repeat-ai.com`. Brevo donne 3 ou 4 enregistrements DNS (code Brevo, DKIM, DMARC, SPF) : ajoutez-les chez le registraire du domaine, puis cliquez sur **Authentifier**.
+3. Onglet **Expéditeurs** : ajoutez `eRepeat AI` avec l'adresse `contact@e-repeat-ai.com`.
+4. Menu **SMTP et API**, onglet **Clés API** : créez une clé. C'est `BREVO_API_KEY`.
+5. Pour **recevoir** les réponses à contact@e-repeat-ai.com, il faut aussi une boîte ou un renvoi (par exemple ImprovMX vers une adresse Gmail, ou Zoho Mail) avec ses enregistrements MX. Il ne doit exister qu'**un seul** enregistrement SPF : fusionnez les « include » (exemple : `v=spf1 include:spf.brevo.com include:spf.improvmx.com ~all`).
 
-Les e-mails partent de l'adresse Gmail validée. Ils peuvent parfois arriver dans les courriers indésirables : demandez aux premiers utilisateurs de vérifier ce dossier. Quand le projet grandit, un nom de domaine à vous règle ce point.
+Contrôle : `https://VOTRE-API/api/health` doit afficher `"mail":"brevo"` et `"sender":"contact@e-repeat-ai.com"`.
 
-Si vous préférez garder Gmail : prenez une offre payante de Render (environ 7 dollars par mois), renseignez `GMAIL_USER` et `GMAIL_APP_PASSWORD` à la place de `BREVO_API_KEY`.
+Gmail ne peut pas envoyer au nom de contact@e-repeat-ai.com. Si seules les variables `GMAIL_USER` et `GMAIL_APP_PASSWORD` sont présentes, les e-mails partent de l'adresse Gmail : à n'utiliser qu'en dépannage.
 
 ## 4. Le serveur : Render
 
@@ -42,10 +44,9 @@ Si vous préférez garder Gmail : prenez une offre payante de Render (environ 7 
 2. Renseignez les variables demandées :
    - `DATABASE_URL` : la chaîne Neon (étape 2)
    - `BREVO_API_KEY` : la clé Brevo (étape 3)
-   - `MAIL_FROM` : `eRepeat AI <horticeadognigbo@gmail.com>`
    - `ALLOWED_ORIGIN` : laissez vide pour l'instant, vous la remplirez à l'étape 6
    - `APP_SECRET` est généré automatiquement.
-3. Lancez le déploiement. Quand c'est fini, ouvrez `https://VOTRE-SERVEUR.onrender.com/api/health` : vous devez voir `{"ok":true,"mail":"brevo"}`. Notez l'adresse du serveur.
+3. Lancez le déploiement. Quand c'est fini, ouvrez `https://VOTRE-SERVEUR.onrender.com/api/health` : vous devez voir `"ok":true`, `"mail":"brevo"` et `"sender":"contact@e-repeat-ai.com"`. Notez l'adresse du serveur.
 
 Offre gratuite : le serveur s'endort après 15 minutes sans visite et met environ une minute à se réveiller. La première connexion après une pause est donc lente. L'offre payante supprime ce défaut.
 
@@ -187,3 +188,7 @@ L'apprentissage est un processus : un exercice sert d'abord au répétiteur à v
 - **À expliquer en séance** : en validant, le répétiteur coche les questions (ou le travail entier) que l'élève devra expliquer à l'oral à la prochaine séance. L'élève le voit avec son résultat, le parent voit le nombre de questions concernées. C'est le contrôle qui marche aussi quand l'élève a utilisé une autre application.
 - **Pas de délégation par le répétiteur** : la plateforme n'a aucune fonction qui fabrique des sujets ou corrige à la place du répétiteur ; les questions et bonnes réponses sont les siennes. Quand il y a quelque chose à reprendre (travail écrit, réponse fausse, blocage), il ne peut valider qu'avec son propre commentaire (10 lettres au moins). La charte de l'annuaire inclut l'engagement de rédiger soi-même ses sujets et ses corrections. Toute future fonction d'IA pour le répétiteur devra garder sa relecture et sa signature.
 - Limite : un commentaire obligatoire n'empêche pas un commentaire écrit par une autre IA ; la charte et l'avis des parents restent les garde-fous.
+
+## Programme béninois (CP à Terminale, toutes séries)
+
+L'IA suit le programme du Bénin : `frontend/src/lib/programme.json` décrit, pour chaque classe, matière et série (A1, A2, B, C, D, E, EA, F1 à F4, G1 à G3), les situations d'apprentissage et leurs notions, avec leur source et leur niveau de vérification. Le serveur l'ajoute aux consignes de l'IA (`backend/programme.js`) et l'application en tire les sujets proposés. Les nouvelles matières du primaire (Éducation scientifique et technologique, Éducation sociale) et des séries techniques (Enseignements techniques) sont gérées. Détail, sources et priorités de relecture : `PROGRAMME.md`. Contrôle : `https://VOTRE-API/api/programme`.

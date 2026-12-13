@@ -49,18 +49,24 @@ if (PROD && SECRET.length < 24) {
 }
 if (!SECRET) SECRET = 'secret-de-developpement-a-ne-pas-utiliser-en-production';
 
+/* Adresse officielle d'eRepeat AI : expéditeur par défaut de tous les e-mails (codes de connexion, avis à l'équipe…)
+   et adresse de réponse. Modifiable par CONTACT_EMAIL et MAIL_FROM dans le .env. */
+const CONTACT_EMAIL = (process.env.CONTACT_EMAIL || 'contact@e-repeat-ai.com').trim();
 function buildMailer() {
-  const from = process.env.MAIL_FROM || (process.env.GMAIL_USER ? 'eRepeat AI <' + process.env.GMAIL_USER + '>' : 'eRepeat AI <no-reply@localhost>');
+  const official = 'eRepeat AI <' + CONTACT_EMAIL + '>';
+  // Gmail n'accepte d'envoyer qu'au nom du compte Gmail lui-même : dans ce seul cas, l'expéditeur par défaut reste l'adresse Gmail.
+  const gmailOnly = !process.env.BREVO_API_KEY && !process.env.SMTP_HOST && process.env.GMAIL_USER;
+  const from = process.env.MAIL_FROM || (gmailOnly ? 'eRepeat AI <' + process.env.GMAIL_USER + '>' : official);
   if (process.env.BREVO_API_KEY) {
     /* Envoi par HTTPS (port 443) : fonctionne sur les hébergeurs qui bloquent les ports SMTP (Render gratuit, par exemple). */
     const url = process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email';
     const t = {
-      async sendMail({ from, to, subject, text, html }) {
+      async sendMail({ from, to, subject, text, html, replyTo }) {
         const m = /^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/.exec(from);
         const sender = m ? { name: (m[1] || '').trim() || 'eRepeat AI', email: m[2].trim() } : { name: 'eRepeat AI', email: String(from).trim() };
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
         try {
-          const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text, htmlContent: html }) });
+          const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender, to: [{ email: to }], ...(replyTo ? { replyTo: { email: replyTo } } : {}), subject, textContent: text, htmlContent: html }) });
           if (!r.ok) throw new Error('Brevo a refusé l’envoi (HTTP ' + r.status + ') : ' + (await r.text()).slice(0, 200));
         } finally { clearTimeout(tm); }
       }
@@ -167,7 +173,7 @@ async function sendCode(u, code, reset) {
     '<p>' + m.valid + '</p>' +
     '<p style="color:#5b6a90;font-size:13px">' + m.ignore + '</p></div>';
   if (!MAIL.t) { console.log('[e-mail simulé] à ' + u.email + ' : ' + subject); return; }
-  await MAIL.t.sendMail({ from: MAIL.from, to: u.email, subject, text, html });
+  await MAIL.t.sendMail({ from: MAIL.from, replyTo: CONTACT_EMAIL, to: u.email, subject, text, html });
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
@@ -237,7 +243,9 @@ function newSession(u) {
   return tok;
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, mail: MAIL.mode, ai: AI.enabled() }));
+/* Programme béninois utilisé par l'IA : résumé public (version, nombre d'entrées, niveau de vérification, séries). */
+app.get('/api/programme', (req, res) => res.json(AI.programme.summary()));
+app.get('/api/health', (req, res) => res.json({ ok: true, mail: MAIL.mode, sender: (/<([^>]+)>/.exec(MAIL.from) || [0, MAIL.from])[1], ai: AI.enabled() }));
 
 app.post('/api/signup', wrap(async (req, res) => {
   if (!limit('su:' + ip(req), +process.env.SIGNUP_PER_HOUR || 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
@@ -734,7 +742,7 @@ app.post('/api/works/:id/hint', auth, need('student'), wrap(async (req, res) => 
   const g = AI.validGrade(req.user.grade) ? req.user.grade : null;
   const qq = qi === null ? null : w.questions[qi];
   try {
-    let text = await AI.hint({ lang: req.lang, name: req.user.name, grade: g, subject: w.subject, title: w.title, consigne: w.body, question: qq ? { q: qq.q, opts: qq.opts } : null, messages });
+    let text = await AI.hint({ lang: req.lang, name: req.user.name, grade: g, serie: AI.serieMode(g) === 'none' ? null : req.user.serie || null, subject: w.subject, title: w.title, consigne: w.body, question: qq ? { q: qq.q, opts: qq.opts } : null, messages });
     // Garde-fou : si la réponse reprend mot pour mot la bonne réponse, on ne l'envoie pas.
     const leaks = (qq ? [qq] : w.questions).some(x => { const c = String(x.opts[x.ans] || '').toLowerCase(); return c.length >= 6 && text.toLowerCase().includes(c) && !String(x.q).toLowerCase().includes(c); });
     if (leaks) text = 'Je préfère ne pas te donner la réponse : relis la question et dis-moi comment tu commencerais. Si tu bloques, note à quelle étape, ton répétiteur t’aidera.';
@@ -862,7 +870,7 @@ async function notify(to, lang, kind, o) {
     const m = I18N.noticeMail(lang === 'en' ? 'en' : 'fr', kind, o || {});
     if (!MAIL.t) { console.log('[e-mail simulé] à ' + to + ' : ' + m.subject); return; }
     const html = '<div style="font-family:Arial,sans-serif;color:#0f1e45;max-width:480px;margin:auto;padding:24px"><h2 style="color:#02215a;margin:0 0 16px">eRepeat <span style="color:#609dee">AI</span></h2>' + m.lines.map(l => '<p>' + esc(l) + '</p>').join('') + '</div>';
-    await MAIL.t.sendMail({ from: MAIL.from, to, subject: m.subject, text: m.lines.join('\n'), html });
+    await MAIL.t.sendMail({ from: MAIL.from, replyTo: CONTACT_EMAIL, to, subject: m.subject, text: m.lines.join('\n'), html });
   } catch (e) { console.error('Avis par e-mail non envoyé :', e.message); }
 }
 

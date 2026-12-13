@@ -3,7 +3,7 @@
 export const LEGAL_DATE = '30/11/2026';
 
 const PRIVACY_FR = [
-  ['Qui est responsable', ['eRepeat AI est exploitée par son équipe. Pour toute question sur vos données, utilisez la page « Nous écrire ».']],
+  ['Qui est responsable', ['eRepeat AI est exploitée par son équipe. Pour toute question sur vos données, utilisez la page « Nous écrire » ou écrivez à contact@e-repeat-ai.com.']],
   ['Ce que nous enregistrons', [
     'Votre prénom, votre adresse e-mail, votre mot de passe (conservé sous forme chiffrée, jamais en clair), votre type de compte (élève, parent, répétiteur), votre langue et, pour un élève, sa classe et sa série.',
     'Pour un élève : ses résultats, son avancement, ses devoirs rendus, la date à laquelle il a accepté la charte du bon usage de l’IA et, s’il le renseigne, son projet de vie.',
@@ -32,7 +32,7 @@ const PRIVACY_FR = [
   ['Sécurité, cookies et stockage', ['La connexion est chiffrée (HTTPS) et l’accès dépend du rôle. L’application ne pose aucun cookie publicitaire : elle garde sur votre appareil, dans son stockage local, votre session, votre langue, votre apparence et votre progression.']],
 ];
 const PRIVACY_EN = [
-  ['Who is responsible', ['eRepeat AI is run by its team. For any question about your data, use the “Write to us” page.']],
+  ['Who is responsible', ['eRepeat AI is run by its team. For any question about your data, use the “Write to us” page or write to contact@e-repeat-ai.com.']],
   ['What we store', [
     'Your first name, e-mail address, password (stored in encrypted form, never in clear), account type (student, parent, tutor), language and, for a student, class and track.',
     'For a student: results, progress, handed-in assignments, the date they accepted the charter for using AI well and, if they fill it in, their life project.',
@@ -75,7 +75,7 @@ const TERMS_FR = [
   ]],
   ['Contact entre personnes', ['N’utilisez la messagerie que pour des échanges liés au soutien scolaire. Ne communiquez pas d’informations bancaires ou de mots de passe.']],
   ['Disponibilité et responsabilité', ['Le service est fourni en l’état et peut être interrompu pour maintenance. Dans la limite de la loi, eRepeat AI n’est pas responsable des dommages indirects ni des décisions prises uniquement sur la base d’une réponse de l’IA.']],
-  ['Droit applicable et contact', ['Ces conditions sont régies par le droit béninois. Pour toute question ou réclamation, utilisez la page « Nous écrire ».']],
+  ['Droit applicable et contact', ['Ces conditions sont régies par le droit béninois. Pour toute question ou réclamation, utilisez la page « Nous écrire » ou écrivez à contact@e-repeat-ai.com.']],
 ];
 const TERMS_EN = [
   ['What eRepeat AI is', ['eRepeat AI helps students revise, lets parents follow their child and helps parents find a tutor. The service is free for now; any change would be announced before it takes effect.']],
@@ -91,7 +91,7 @@ const TERMS_EN = [
   ]],
   ['Contact between people', ['Use the messaging only for exchanges related to school support. Do not share banking details or passwords.']],
   ['Availability and liability', ['The service is provided as is and may be interrupted for maintenance. To the extent permitted by law, eRepeat AI is not liable for indirect damage or for decisions taken solely on the basis of an AI answer.']],
-  ['Applicable law and contact', ['These terms are governed by Beninese law. For any question or complaint, use the “Write to us” page.']],
+  ['Applicable law and contact', ['These terms are governed by Beninese law. For any question or complaint, use the “Write to us” page or write to contact@e-repeat-ai.com.']],
 ];
 /* Bon usage de l'IA : réponse aux retours critiques n° 3 (élèves qui copient) et n° 4 (enseignants qui délèguent). */
 export const AI_PACT_FR = [

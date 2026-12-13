@@ -1,0 +1,3049 @@
+{
+ "version": "2026-12-13",
+ "note": "Programme béninois du CP à la Terminale, toutes séries. Chaque entrée indique sa source et son niveau de vérification : officiel, manuel ou a_verifier.",
+ "subjects": {
+  "m": "Mathématiques",
+  "f": "Français",
+  "a": "Anglais",
+  "h": "Histoire-Géographie",
+  "c": "Physique-Chimie",
+  "v": "SVT",
+  "p": "Philosophie",
+  "e": "Économie",
+  "n": "Éducation scientifique et technologique",
+  "o": "Éducation sociale",
+  "t": "Enseignements techniques"
+ },
+ "series": [
+  {
+   "id": "A1",
+   "name": "Lettres et langues",
+   "type": "general"
+  },
+  {
+   "id": "A2",
+   "name": "Lettres et sciences humaines",
+   "type": "general"
+  },
+  {
+   "id": "B",
+   "name": "Sciences économiques et sociales",
+   "type": "general"
+  },
+  {
+   "id": "C",
+   "name": "Mathématiques et sciences physiques",
+   "type": "general"
+  },
+  {
+   "id": "D",
+   "name": "Sciences de la vie et de la terre",
+   "type": "general"
+  },
+  {
+   "id": "E",
+   "name": "Mathématiques et techniques",
+   "type": "technique"
+  },
+  {
+   "id": "EA",
+   "name": "Série technique EA",
+   "type": "technique"
+  },
+  {
+   "id": "F1",
+   "name": "Construction mécanique",
+   "type": "technique"
+  },
+  {
+   "id": "F2",
+   "name": "Électronique",
+   "type": "technique"
+  },
+  {
+   "id": "F3",
+   "name": "Électrotechnique",
+   "type": "technique"
+  },
+  {
+   "id": "F4",
+   "name": "Génie civil",
+   "type": "technique"
+  },
+  {
+   "id": "G1",
+   "name": "Techniques administratives",
+   "type": "technique"
+  },
+  {
+   "id": "G2",
+   "name": "Techniques quantitatives de gestion",
+   "type": "technique"
+  },
+  {
+   "id": "G3",
+   "name": "Techniques commerciales",
+   "type": "technique"
+  }
+ ],
+ "sources": {
+  "igp-maths-2526": {
+   "titre": "Fiches de suivi de la progression 2025-2026, Mathématiques (Inspection générale pédagogique, MESTFP)",
+   "url": "https://fr.scribd.com/document/918536496/1re-C-Fiche-de-Suivi-de-Progression-25-26",
+   "type": "officiel"
+  },
+  "igp-maths-2425": {
+   "titre": "Fiches de suivi de la progression 2024-2025, Mathématiques (Inspection générale pédagogique, MESTFP)",
+   "url": "https://fr.scribd.com/document/803588745/TleA1-FICHE-DE-SUIVI-DE-PROGRESSION-2024-2025",
+   "type": "officiel"
+  },
+  "dip-svt-td-2011": {
+   "titre": "Guide SVT Terminale D, version révisée (Direction de l'inspection pédagogique, Porto-Novo, 2011)",
+   "url": "https://educmaster.bj/perso/files/GP/ESG/PROGR-et-GUIDES-SVT/GUIDES/Guide-revise-TD.pdf",
+   "type": "officiel"
+  },
+  "guide-svt-6e": {
+   "titre": "Guide SVT 6e, planification des situations d'apprentissage (MESFTPRIJ)",
+   "url": "https://labosciences.wordpress.com/wp-content/uploads/2018/06/guide-svt-6c3a8me.doc",
+   "type": "officiel"
+  },
+  "guide-pct-3e": {
+   "titre": "Guide PCT 3e révisé (août 2016)",
+   "url": "https://labosciences.wordpress.com/wp-content/uploads/2018/06/guide_3c3a8me_rc3a9visc3a9_relu_aoc3bbt-2016.pdf",
+   "type": "officiel"
+  },
+  "eveil-pct-3e": {
+   "titre": "PCT 3e, Collection l'Éveil (SA au programme)",
+   "url": "https://ledefiscad.com/pct-3eme-collection-l-eveil.html",
+   "type": "manuel"
+  },
+  "eveil-pct-1re": {
+   "titre": "PCT 1re C, D et E, Collection l'Éveil (SA au programme)",
+   "url": "https://ledefiscad.com/pct-1ere-c-d-e-collection-l-eveil.html",
+   "type": "manuel"
+  },
+  "eveil-pct-tle": {
+   "titre": "PCT Terminales C, D et E, Collection l'Éveil (SA au programme)",
+   "url": "https://ledefiscad.com/pct-eveil-tle-cde.html",
+   "type": "manuel"
+  },
+  "series-bac": {
+   "titre": "Séries du baccalauréat (décret 2002-097 ; communiqué du MESRS du 18 août 2026)",
+   "url": "https://www.gouv.bj/doc/1035/download",
+   "type": "officiel"
+  },
+  "reconstitue": {
+   "titre": "Reconstitué par l'équipe eRepeat AI à partir des programmes par compétences du Bénin, à faire relire par un enseignant",
+   "url": "",
+   "type": "a_verifier"
+  }
+ },
+ "entries": [
+  {
+   "g": "cp",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nombres et calcul",
+     [
+      "Les nombres jusqu'à 100 : lire, écrire, comparer",
+      {
+       "n": "Additionner",
+       "gen": "add"
+      },
+      {
+       "n": "Soustraire",
+       "gen": "sub"
+      },
+      "Le double et la moitié"
+     ]
+    ],
+    [
+     "Espace et mesures",
+     [
+      "Se repérer dans l'espace",
+      "Les formes : carré, rectangle, triangle, cercle",
+      "Mesurer des longueurs",
+      "La monnaie : pièces et billets en F CFA"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cp",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication orale",
+     [
+      "Se présenter et saluer",
+      "Raconter un événement de sa vie"
+     ]
+    ],
+    [
+     "Lecture et écriture",
+     [
+      "Les sons et les lettres",
+      "Lire des syllabes",
+      "Lire des mots et de petites phrases",
+      "Copier et écrire des mots",
+      "Écrire une phrase simple"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cp",
+   "s": "n",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Le corps et le milieu",
+     [
+      "Le corps humain et les cinq sens",
+      "L'hygiène du corps",
+      "Les animaux de mon milieu",
+      "Les plantes de mon milieu",
+      "L'eau dans la vie de tous les jours"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cp",
+   "s": "o",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Vivre ensemble",
+     [
+      "Ma famille",
+      "Mon école et les règles de vie",
+      "Mon quartier, mon village",
+      "Les jours de la semaine et les mois"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce1",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nombres et calcul",
+     [
+      "Les nombres jusqu'à 1 000",
+      {
+       "n": "Addition posée",
+       "gen": "add"
+      },
+      {
+       "n": "Soustraction posée",
+       "gen": "sub"
+      },
+      {
+       "n": "Tables de multiplication",
+       "gen": "mul"
+      },
+      "Problèmes simples de la vie courante"
+     ]
+    ],
+    [
+     "Espace et mesures",
+     [
+      "Lignes droites et lignes courbes",
+      "Carré, rectangle et triangle",
+      "Mesures de longueur (m, cm)",
+      "Lire l'heure"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce1",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Lire un texte court",
+      "Comprendre un texte : qui, où, quand"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Le nom et l'article",
+      "Le verbe et le sujet",
+      "Le présent des verbes du 1er groupe",
+      "La phrase : majuscule et point"
+     ]
+    ],
+    [
+     "Écriture",
+     [
+      "Dictée de mots",
+      "Écrire deux ou trois phrases sur une image"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce1",
+   "s": "n",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Le vivant et la matière",
+     [
+      "L'alimentation et l'hygiène",
+      "Les êtres vivants et les objets",
+      "L'eau et ses états",
+      "Les saisons au Bénin",
+      "Les objets techniques de la maison"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce1",
+   "s": "o",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire, géographie, civisme",
+     [
+      "Hier, aujourd'hui, demain",
+      "L'école et la commune",
+      "Les métiers de mon milieu",
+      "Se repérer sur un plan",
+      "Le Bénin, mon pays : drapeau et hymne"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce2",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nombres et calcul",
+     [
+      "Les nombres jusqu'à 10 000",
+      {
+       "n": "Multiplication posée",
+       "gen": "mul"
+      },
+      {
+       "n": "La division simple",
+       "gen": "div"
+      },
+      "Les fractions simples (demi, tiers, quart)"
+     ]
+    ],
+    [
+     "Grandeurs et géométrie",
+     [
+      "Mesures de masse et de capacité",
+      "Le périmètre",
+      "Angle droit, carré et rectangle",
+      "Problèmes avec la monnaie (F CFA)"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce2",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture et compréhension",
+     [
+      "Lire et comprendre un récit",
+      "Le vocabulaire : synonymes et contraires"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Le groupe nominal",
+      "Passé, présent, futur",
+      "L'accord du sujet et du verbe",
+      "Les homophones (a/à, et/est, son/sont)"
+     ]
+    ],
+    [
+     "Production d'écrit",
+     [
+      "Écrire un court récit",
+      "Écrire une lettre simple"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce2",
+   "s": "n",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et technologie",
+     [
+      "L'alimentation et la santé",
+      "Les animaux et leur milieu",
+      "La germination des plantes",
+      "L'air et l'eau",
+      "Les états de la matière",
+      "Les outils et les machines simples"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "ce2",
+   "s": "o",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire, géographie, civisme",
+     [
+      "Les repères du temps : la frise",
+      "Le département où j'habite",
+      "Les villes et villages du Bénin",
+      "Les cartes et les plans",
+      "Les droits et devoirs de l'enfant"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm1",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nombres et calcul",
+     [
+      "Les grands nombres",
+      {
+       "n": "Les quatre opérations",
+       "gen": "ops"
+      },
+      "La division euclidienne",
+      "Les fractions",
+      "Les nombres décimaux",
+      "Proportionnalité"
+     ]
+    ],
+    [
+     "Grandeurs et géométrie",
+     [
+      "Aires et périmètres",
+      "Les droites parallèles et perpendiculaires",
+      "Les polygones",
+      "Durées et mesures du temps"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm1",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Lire et comprendre un texte",
+      "Le conte africain"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Sujet, verbe et compléments",
+      "Passé composé et imparfait",
+      "Les accords dans le groupe nominal",
+      "Les homophones grammaticaux"
+     ]
+    ],
+    [
+     "Production d'écrit",
+     [
+      "Écrire un récit",
+      "Décrire une personne ou un lieu"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm1",
+   "s": "n",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et technologie",
+     [
+      "La respiration",
+      "La digestion",
+      "Le cycle de l'eau",
+      "Les plantes et la germination",
+      "Les états de la matière",
+      "L'électricité simple : la pile et l'ampoule"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm1",
+   "s": "o",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "Les royaumes du Bénin précolonial (Danhomè, Porto-Novo, Nikki)",
+      "La traite négrière"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "Le relief et le climat du Bénin",
+      "Les cours d'eau du Bénin",
+      "Lire une carte"
+     ]
+    ],
+    [
+     "Éducation civique",
+     [
+      "La commune et le maire",
+      "Le respect du bien public"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm1",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "English (écoles qui l'enseignent)",
+     [
+      "Salutations et présentations",
+      "Les nombres et les couleurs",
+      "Ma famille et mon école"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm2",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nombres et calcul",
+     [
+      "Opérations sur les décimaux",
+      "Les fractions",
+      "Proportionnalité et pourcentages",
+      "Échelles et vitesses"
+     ]
+    ],
+    [
+     "Grandeurs et géométrie",
+     [
+      "Aires et volumes",
+      "Les angles et les triangles",
+      "Le cercle",
+      "Problèmes du CEP"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm2",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Lire et comprendre un texte",
+      "Le texte documentaire"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Conjugaison : présent, futur, passé composé, imparfait",
+      "Les compléments du verbe",
+      "La phrase simple et la phrase complexe",
+      "L'accord du participe passé",
+      "Orthographe d'usage"
+     ]
+    ],
+    [
+     "Production d'écrit",
+     [
+      "Rédaction : raconter",
+      "Rédaction : décrire",
+      "Écrire une lettre"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm2",
+   "s": "n",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et technologie",
+     [
+      "Le corps humain : circulation du sang",
+      "La reproduction des plantes",
+      "Le paludisme et sa prévention",
+      "La Terre et le Soleil",
+      "Les sources d'énergie",
+      "L'environnement et l'hygiène"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm2",
+   "s": "o",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "La colonisation du Dahomey",
+      "L'indépendance du Dahomey (1960)",
+      "Le Bénin depuis 1990 : la démocratie"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "Le Bénin et ses départements",
+      "Les activités économiques du Bénin",
+      "L'Afrique : relief et climats",
+      "Continents et océans"
+     ]
+    ],
+    [
+     "Éducation civique",
+     [
+      "La Constitution et les institutions",
+      "Les droits de l'homme"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "cm2",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "English (écoles qui l'enseignent)",
+     [
+      "Phrases simples (I am, I have)",
+      "Les jours et les mois",
+      "Ma journée"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "m",
+   "series": null,
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Cube et pavé droit",
+      "Cône de révolution",
+      "Sphère"
+     ]
+    ],
+    [
+     "Configurations du plan",
+     [
+      "Droites du plan",
+      "Segments de droites",
+      "Cercles",
+      "Angles",
+      "Triangles",
+      "Parallélogramme"
+     ]
+    ],
+    [
+     "Nombres et calcul",
+     [
+      "Entiers naturels",
+      "Nombres décimaux arithmétiques",
+      "Calcul littéral"
+     ]
+    ],
+    [
+     "Applications du plan",
+     [
+      "Figures symétriques par rapport à une droite",
+      "Figures symétriques par rapport à un point",
+      "Glissement"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Proportionnalité",
+      "Statistique"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "m",
+   "series": null,
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Prisme droit",
+      "Division dans IN",
+      "Nombres premiers",
+      "Puissances",
+      "PGCD et PPCM"
+     ]
+    ],
+    [
+     "Configurations du plan",
+     [
+      "Distance",
+      "Angles",
+      "Triangles",
+      "Cercle",
+      "Parallélogramme et polygones particuliers",
+      "Nombres décimaux relatifs",
+      "Fractions"
+     ]
+    ],
+    [
+     "Applications du plan",
+     [
+      "Figures symétriques par rapport à une droite",
+      "Figures symétriques par rapport à un point",
+      "Glissement"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Équations",
+      "Proportionnalité"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "m",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Pyramide et cône",
+      "Sections de solides"
+     ]
+    ],
+    [
+     "Configurations du plan",
+     [
+      {
+       "n": "Théorème de Pythagore",
+       "gen": "pyth"
+      },
+      "Droites remarquables du triangle",
+      "Cercle et tangente",
+      "Vecteurs et translation"
+     ]
+    ],
+    [
+     "Nombres et calcul",
+     [
+      "Nombres rationnels",
+      "Puissances",
+      {
+       "n": "Calcul littéral : développer et réduire",
+       "gen": "calc"
+      },
+      {
+       "n": "Équations du premier degré",
+       "gen": "eq"
+      }
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Proportionnalité et pourcentages",
+      "Statistique"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "m",
+   "series": null,
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Triangles",
+     [
+      "Nombres réels",
+      "Valeur absolue",
+      "Trigonométrie",
+      "Propriété de Thalès et sa réciproque",
+      "Triangles semblables",
+      {
+       "n": "Triangle rectangle et théorème de Pythagore",
+       "id": "m_pyth"
+      },
+      "Angles et cercles"
+     ]
+    ],
+    [
+     "Configurations de l'espace",
+     [
+      "Cône de révolution",
+      "Sections planes"
+     ]
+    ],
+    [
+     "Calcul littéral",
+     [
+      {
+       "n": "Calcul littéral : polynômes",
+       "id": "m_calc"
+      },
+      "Équations de droite",
+      {
+       "n": "Équations et inéquations",
+       "id": "m_eq"
+      },
+      "Somme de deux vecteurs",
+      "Produit d'un vecteur par un nombre réel",
+      "Calcul sur les coordonnées de vecteurs"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Applications affines",
+      "Applications linéaires",
+      "Statistiques"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "c",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "La matière",
+     [
+      "Les états de la matière",
+      "Masse et volume",
+      "Mélanges et séparation (décantation, filtration)"
+     ]
+    ],
+    [
+     "Énergie et électricité",
+     [
+      "Le circuit électrique simple",
+      "Sources de lumière et ombres"
+     ]
+    ],
+    [
+     "Technologie",
+     [
+      "Les objets techniques simples"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "c",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "La matière",
+     [
+      "L'air et sa composition",
+      "Les combustions",
+      "Mesure des températures"
+     ]
+    ],
+    [
+     "Électricité et mécanique",
+     [
+      "Conducteurs et isolants",
+      "Forces et mouvements simples"
+     ]
+    ],
+    [
+     "Technologie",
+     [
+      "Initiation au dessin technique"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "c",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "La matière",
+     [
+      "Atomes et molécules",
+      "Les réactions chimiques"
+     ]
+    ],
+    [
+     "Électricité",
+     [
+      "Tension et intensité électriques",
+      "La résistance électrique"
+     ]
+    ],
+    [
+     "Mécanique et optique",
+     [
+      "Poids et masse",
+      "Propagation et réflexion de la lumière"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "c",
+   "series": null,
+   "src": "eveil-pct-3e",
+   "status": "manuel",
+   "sa": [
+    [
+     "Équilibre d'un solide et conversion d'énergie",
+     [
+      "Forces et équilibre d'un solide",
+      "Travail et puissance mécaniques",
+      "Énergie mécanique et conversions"
+     ]
+    ],
+    [
+     "Quelques réactions chimiques en solution aqueuse",
+     [
+      "Solutions aqueuses : concentration, dilution",
+      "Acides, bases et pH",
+      "Réaction entre un acide et une base"
+     ]
+    ],
+    [
+     "L'énergie électrique, un besoin indispensable",
+     [
+      "Puissance et énergie électriques",
+      "Installation électrique domestique et sécurité"
+     ]
+    ],
+    [
+     "Fabrication d'un détecteur de courant électrique et d'un électrolyseur",
+     [
+      "Électroaimant",
+      "Électrolyse"
+     ]
+    ],
+    [
+     "Combustion complète de quelques hydrocarbures et réaction de polymérisation",
+     [
+      "Pétrole et gaz naturel",
+      "Combustion des alcanes",
+      "Matières plastiques"
+     ]
+    ],
+    [
+     "L'optique au service de l'homme",
+     [
+      "Les lentilles",
+      "Formation des images",
+      "L'œil et ses défauts"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "v",
+   "series": null,
+   "src": "guide-svt-6e",
+   "status": "officiel",
+   "sa": [
+    [
+     "Alimentation et besoins nutritionnels de l'homme",
+     [
+      "Les aliments et leurs constituants",
+      "Les besoins nutritionnels",
+      "Conservation et transformation des aliments"
+     ]
+    ],
+    [
+     "Comportements alimentaires chez les animaux",
+     [
+      "Régimes alimentaires des animaux",
+      "Chaînes alimentaires"
+     ]
+    ],
+    [
+     "Diversité et unité des phénomènes respiratoires chez les êtres vivants",
+     [
+      "La respiration chez l'homme",
+      "La respiration chez les animaux et les plantes"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "v",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Nutrition des plantes vertes",
+     [
+      "Besoins nutritifs des plantes",
+      "La photosynthèse (initiation)"
+     ]
+    ],
+    [
+     "Reproduction",
+     [
+      "Reproduction des plantes à fleurs",
+      "Reproduction chez les animaux"
+     ]
+    ],
+    [
+     "Nutrition chez l'homme",
+     [
+      "La digestion",
+      "La circulation sanguine"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "v",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Reproduction humaine",
+     [
+      "Puberté et organes reproducteurs",
+      "Fécondation et grossesse"
+     ]
+    ],
+    [
+     "Relation de l'organisme avec son milieu",
+     [
+      "Le système nerveux",
+      "Les organes des sens"
+     ]
+    ],
+    [
+     "Santé et environnement",
+     [
+      "Le paludisme et les maladies hydriques",
+      "Le sol et l'agriculture"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "v",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Transmission des caractères héréditaires",
+     [
+      "Chromosomes et gènes",
+      "Hérédité humaine"
+     ]
+    ],
+    [
+     "Défense de l'organisme",
+     [
+      "Immunité",
+      "Maladies infectieuses, VIH et sida"
+     ]
+    ],
+    [
+     "La Terre et ses ressources",
+     [
+      "Roches et sols du Bénin",
+      "Gestion de l'environnement"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Le conte",
+      "Le récit",
+      "La poésie"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Nature et fonction des mots",
+      "Le groupe nominal",
+      "Présent, imparfait et passé simple"
+     ]
+    ],
+    [
+     "Expression écrite",
+     [
+      "Raconter une histoire",
+      "Décrire un lieu"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Le texte narratif",
+      "Le texte descriptif",
+      "La poésie"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Les classes grammaticales",
+      "Les fonctions dans la phrase",
+      "Les temps du passé"
+     ]
+    ],
+    [
+     "Expression écrite",
+     [
+      "Le portrait",
+      "La lettre"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Le texte argumentatif",
+      "Le théâtre",
+      "La nouvelle"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      "Les propositions subordonnées",
+      "Subjonctif et conditionnel",
+      "Le discours rapporté"
+     ]
+    ],
+    [
+     "Expression écrite",
+     [
+      "Donner son avis et le justifier",
+      "Le dialogue"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture",
+     [
+      "Le texte argumentatif",
+      "Le roman africain"
+     ]
+    ],
+    [
+     "Fonctionnement de la langue",
+     [
+      {
+       "n": "Figures de style",
+       "id": "f_fig"
+      },
+      {
+       "n": "Conjugaison",
+       "id": "f_conj"
+      },
+      "La phrase complexe"
+     ]
+    ],
+    [
+     "Expression écrite",
+     [
+      "Le résumé de texte",
+      "La rédaction argumentative (BEPC)"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication",
+     [
+      "Greetings and introductions",
+      "Numbers, days and months",
+      "The family",
+      "The classroom"
+     ]
+    ],
+    [
+     "Grammar",
+     [
+      "To be and to have",
+      "The simple present"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication",
+     [
+      "Describing people and places",
+      "Daily routine",
+      "At the market"
+     ]
+    ],
+    [
+     "Grammar",
+     [
+      "Present simple and present continuous",
+      "Regular verbs in the past",
+      "Prepositions of place"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication",
+     [
+      "Health and hygiene",
+      "Holidays and festivals in Benin"
+     ]
+    ],
+    [
+     "Grammar",
+     [
+      "Past simple and past continuous",
+      "The future (will, going to)",
+      "Comparatives and superlatives",
+      "Modal verbs"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication",
+     [
+      "Reading comprehension",
+      "Writing a letter or an essay"
+     ]
+    ],
+    [
+     "Grammar",
+     [
+      "The present perfect",
+      "Conditional sentences",
+      "The passive voice",
+      "Reported speech"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "6e",
+   "s": "h",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "Les sources de l'histoire",
+      "La préhistoire",
+      "L'Égypte ancienne"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "La Terre dans le système solaire",
+      "Cartes et orientation",
+      "Le relief et le climat du Bénin"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "5e",
+   "s": "h",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "Les empires du Soudan occidental (Ghana, Mali, Songhaï)",
+      "Les royaumes du Bénin précolonial"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "Les grands climats et les milieux naturels",
+      "La population mondiale"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "4e",
+   "s": "h",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "La traite négrière",
+      "Les grandes découvertes",
+      "Les révolutions du XVIIIe siècle"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "Les ressources et activités économiques de l'Afrique",
+      "Transports et échanges dans le monde"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "3e",
+   "s": "h",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "La Première Guerre mondiale",
+      "La Seconde Guerre mondiale",
+      "La décolonisation et les indépendances",
+      "Le Bénin depuis l'indépendance"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "La géographie du Bénin",
+      "La CEDEAO et l'Union africaine"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "m",
+   "series": [
+    "C",
+    "D",
+    "E",
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Représentation dans le plan d'objets de l'espace",
+      "Positions relatives de droites et de plans",
+      "Étude du parallélisme de droites et plans",
+      "La sphère"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Calculs dans IR",
+      "Généralités sur les fonctions",
+      "Applications",
+      "Étude de quelques fonctions",
+      "Équations et inéquations dans IR",
+      "Polynômes et fractions rationnelles",
+      "Statistique"
+     ]
+    ],
+    [
+     "Lieux géométriques dans le plan",
+     [
+      "Vecteurs du plan",
+      "Droites dans le plan",
+      "Homothétie",
+      "Symétries et translation",
+      "Angles inscrits",
+      "Angles orientés",
+      "Trigonométrie",
+      "Produit scalaire dans le plan",
+      "Rotation",
+      "Équation cartésienne d'un cercle"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "m",
+   "series": [
+    "A1",
+    "A2",
+    "B",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Organisation des données",
+     [
+      "Proportionnalité",
+      "Fonction numérique d'une variable réelle : généralités",
+      "Notion de suites numériques",
+      "Dénombrement"
+     ]
+    ],
+    [
+     "Nombres et équations",
+     [
+      "Nombres réels et calculs dans IR",
+      "Équations et inéquations du premier degré",
+      "Systèmes d'équations linéaires dans IR × IR",
+      "Étude et représentation graphique de fonctions"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "m",
+   "series": [
+    "C",
+    "E"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Droites et plans orthogonaux",
+      "Projections orthogonales",
+      "Vecteurs de l'espace",
+      "Produit scalaire dans l'espace",
+      "Géométrie analytique de l'espace"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Équations et inéquations dans IR",
+      "Statistique",
+      "Dénombrement",
+      "Fonctions et applications",
+      "Limites et continuité",
+      "Dérivation",
+      "Primitives",
+      "Suites numériques"
+     ]
+    ],
+    [
+     "Lieux géométriques dans le plan",
+     [
+      "Angles orientés et angles associés",
+      "Formules d'addition et de transformation",
+      "Fonctions circulaires",
+      "Équations et inéquations trigonométriques",
+      "Barycentre",
+      "Orthogonalité, droite et cercle dans le plan",
+      "Transformations du plan et isométries"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "m",
+   "series": [
+    "D",
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Droites et plans orthogonaux",
+      "Projections orthogonales",
+      "Vecteurs de l'espace"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Équations et inéquations dans IR",
+      "Systèmes linéaires",
+      "Statistique",
+      "Dénombrement",
+      "Fonctions numériques d'une variable réelle",
+      "Limites et continuité",
+      "Dérivation",
+      "Primitives",
+      "Suites numériques"
+     ]
+    ],
+    [
+     "Lieux géométriques dans le plan",
+     [
+      "Angles orientés et angles associés",
+      "Formules d'addition et de transformation",
+      "Équations et inéquations trigonométriques",
+      "Barycentre",
+      "Transformations du plan et isométries"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "m",
+   "series": [
+    "A1",
+    "A2",
+    "B"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Organisation des données",
+     [
+      "Équations du second degré",
+      "Somme et produit des racines",
+      "Équations et inéquations bicarrées",
+      "Inéquations du second degré",
+      "Systèmes d'équations et d'inéquations linéaires",
+      "Suites arithmétiques",
+      "Suites géométriques",
+      "Statistique",
+      "Dénombrement"
+     ]
+    ],
+    [
+     "Fonctions",
+     [
+      "Fonctions numériques d'une variable réelle",
+      "Limite et continuité",
+      "Dérivation",
+      "Étude de fonctions polynômes",
+      "Étude de fonctions homographiques"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "m",
+   "series": [
+    "C",
+    "E"
+   ],
+   "src": "igp-maths-2526",
+   "status": "officiel",
+   "sa": [
+    [
+     "Configurations de l'espace",
+     [
+      "Calcul vectoriel dans l'espace",
+      "Applications de l'espace"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Systèmes d'équations linéaires",
+      "Arithmétique",
+      "Nombres complexes",
+      "Limites et continuité",
+      "Dérivation et étude de fonctions",
+      "Compléments sur les primitives",
+      "Fonction logarithme népérien",
+      "Fonction exponentielle",
+      "Fonctions exponentielles et puissances",
+      "Calcul intégral",
+      "Équations différentielles linéaires",
+      "Probabilités",
+      "Suites numériques"
+     ]
+    ],
+    [
+     "Lieux géométriques dans le plan",
+     [
+      "Isométries du plan",
+      "Applications affines",
+      "Similitudes",
+      "Coniques"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "m",
+   "series": [
+    "D",
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Organisation des données",
+     [
+      "Nombres complexes",
+      "Limites et continuité",
+      "Dérivation et étude de fonctions",
+      "Fonction logarithme népérien",
+      "Fonction exponentielle",
+      "Calcul intégral",
+      "Équations différentielles",
+      "Suites numériques",
+      "Probabilités",
+      "Statistique à deux variables"
+     ]
+    ],
+    [
+     "Géométrie",
+     [
+      "Géométrie dans l'espace",
+      "Transformations du plan"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "m",
+   "series": [
+    "A1"
+   ],
+   "src": "igp-maths-2425",
+   "status": "officiel",
+   "sa": [
+    [
+     "Fonctions",
+     [
+      "Généralités sur les fonctions",
+      "Limite et continuité",
+      "Dérivation",
+      "Fonctions polynômes",
+      "Fonctions homographiques",
+      "Problèmes conduisant à l'étude d'une fonction"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Entiers naturels",
+      "Équations, inéquations et systèmes",
+      "Suites numériques",
+      "Probabilités"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "m",
+   "series": [
+    "A2",
+    "B"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Fonctions",
+     [
+      "Étude de fonctions",
+      "Logarithme et exponentielle",
+      "Problèmes économiques conduisant à une fonction"
+     ]
+    ],
+    [
+     "Organisation des données",
+     [
+      "Suites arithmétiques et géométriques",
+      "Statistique à deux variables",
+      "Probabilités",
+      "Pourcentages et intérêts"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "m",
+   "series": [
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Mathématiques générales et appliquées",
+     [
+      "Fonctions et graphiques",
+      "Suites et intérêts composés",
+      "Mathématiques financières : annuités, emprunts",
+      "Statistique",
+      "Probabilités"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "c",
+   "series": [
+    "C",
+    "D",
+    "E",
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Mouvement et forces",
+     [
+      "Mouvement d'un point : repère, vitesse",
+      "Les forces et l'équilibre"
+     ]
+    ],
+    [
+     "Structure de la matière",
+     [
+      "L'atome et la classification périodique",
+      "Les liaisons chimiques",
+      "La mole et la quantité de matière",
+      "Les solutions"
+     ]
+    ],
+    [
+     "Électricité",
+     [
+      "Dipôles et loi d'Ohm",
+      "Puissance et énergie électriques"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "c",
+   "series": [
+    "C",
+    "D",
+    "E"
+   ],
+   "src": "eveil-pct-1re",
+   "status": "manuel",
+   "sa": [
+    [
+     "L'énergie mécanique au service du développement",
+     [
+      "Travail et puissance d'une force",
+      "Énergie cinétique",
+      "Énergie potentielle et énergie mécanique"
+     ]
+    ],
+    [
+     "Étude de quelques composés organiques et leurs propriétés",
+     [
+      "Alcanes, alcènes et alcynes",
+      "Composés aromatiques",
+      "Alcools"
+     ]
+    ],
+    [
+     "Réalisation d'une source de tension électrique",
+     [
+      "Générateurs et récepteurs",
+      "Condensateurs",
+      "Amplificateur opérationnel"
+     ]
+    ],
+    [
+     "Réactions d'oxydoréduction",
+     [
+      "Oxydants et réducteurs",
+      "Piles et électrolyse"
+     ]
+    ],
+    [
+     "Température et chaleur",
+     [
+      "Température et dilatation",
+      "Quantité de chaleur et calorimétrie"
+     ]
+    ],
+    [
+     "Vibrations, propagation et interférences",
+     [
+      "Phénomènes vibratoires",
+      "Propagation des ondes",
+      "Interférences"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "c",
+   "series": [
+    "C",
+    "D",
+    "E"
+   ],
+   "src": "eveil-pct-tle",
+   "status": "manuel",
+   "sa": [
+    [
+     "Champs de forces et interactions",
+     [
+      "Lois de Newton",
+      "Mouvement dans le champ de pesanteur",
+      "Mouvement d'une particule chargée dans un champ électrique ou magnétique",
+      "Satellites et gravitation",
+      "Induction électromagnétique"
+     ]
+    ],
+    [
+     "Chimie des solutions aqueuses",
+     [
+      "pH, acides et bases forts et faibles",
+      "Dosages acido-basiques",
+      "Solutions tampons",
+      "Cinétique chimique"
+     ]
+    ],
+    [
+     "Les oscillations mécaniques et électriques",
+     [
+      "Pendule élastique et pendule simple",
+      "Circuits LC et RLC",
+      "Oscillations forcées"
+     ]
+    ],
+    [
+     "Chimie organique",
+     [
+      "Alcools, aldéhydes et cétones",
+      "Acides carboxyliques et esters",
+      "Amines et acides α-aminés"
+     ]
+    ],
+    [
+     "L'optique",
+     [
+      "Nature ondulatoire de la lumière",
+      "Interférences lumineuses",
+      "Effet photoélectrique"
+     ]
+    ],
+    [
+     "Physique atomique et nucléaire",
+     [
+      "Niveaux d'énergie de l'atome",
+      "Radioactivité",
+      "Fission et fusion"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "v",
+   "series": [
+    "A1",
+    "A2",
+    "B",
+    "C",
+    "D"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "La cellule",
+     [
+      "Organisation de la cellule",
+      "Diversité des cellules"
+     ]
+    ],
+    [
+     "Nutrition et santé",
+     [
+      "Digestion et absorption",
+      "Équilibre alimentaire"
+     ]
+    ],
+    [
+     "Reproduction",
+     [
+      "Reproduction sexuée",
+      "Reproduction asexuée"
+     ]
+    ],
+    [
+     "La Terre et l'environnement",
+     [
+      "Les écosystèmes",
+      "Structure du globe terrestre"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "v",
+   "series": [
+    "C",
+    "D"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Communication dans l'organisme",
+     [
+      "Le système nerveux",
+      "Le muscle et le mouvement"
+     ]
+    ],
+    [
+     "Énergie et vie",
+     [
+      "Respiration cellulaire et fermentation",
+      "La photosynthèse"
+     ]
+    ],
+    [
+     "Géologie",
+     [
+      "Tectonique des plaques",
+      "Roches et cycle des roches"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "v",
+   "series": [
+    "D"
+   ],
+   "src": "dip-svt-td-2011",
+   "status": "officiel",
+   "sa": [
+    [
+     "L'information génétique : nature, localisation et mécanisme de transmission",
+     [
+      "ADN, gène, locus et allèles",
+      "Transcription, traduction et code génétique",
+      "Mitose et réplication de l'ADN",
+      "Méiose, fécondation et brassage génétique",
+      "Génétique humaine et caryotypes"
+     ]
+    ],
+    [
+     "La sauvegarde de l'intégrité de l'organisme par les réactions immunitaires",
+     [
+      "Le soi et le non-soi",
+      "Réponses immunitaires",
+      "Le VIH et le sida"
+     ]
+    ],
+    [
+     "La transmission des messages dans l'organisme",
+     [
+      "Message nerveux",
+      "Message hormonal et régulations"
+     ]
+    ],
+    [
+     "La reproduction humaine : contraception et procréation",
+     [
+      "Régulation hormonale de la reproduction",
+      "Contraception et procréation médicalement assistée"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "v",
+   "series": [
+    "C"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "L'information génétique",
+     [
+      "ADN et expression des gènes",
+      "Méiose et brassage génétique"
+     ]
+    ],
+    [
+     "Immunité et communication",
+     [
+      "Réponses immunitaires",
+      "Message nerveux et hormonal"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Lecture méthodique et littérature",
+     [
+      "Le roman et le texte narratif",
+      "Le théâtre",
+      "La poésie"
+     ]
+    ],
+    [
+     "Méthodes",
+     [
+      "L'étude de texte",
+      "Le résumé de texte",
+      "Initiation à la dissertation"
+     ]
+    ],
+    [
+     "Langue",
+     [
+      "La phrase complexe",
+      "Les registres et figures de style"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Littérature",
+     [
+      "Le roman africain et français",
+      "Le théâtre",
+      "La poésie",
+      "L'argumentation"
+     ]
+    ],
+    [
+     "Méthodes",
+     [
+      "Le commentaire de texte",
+      "La dissertation",
+      "Le résumé et la discussion"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "f",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Littérature",
+     [
+      "Les œuvres au programme",
+      "Le roman africain",
+      "La poésie"
+     ]
+    ],
+    [
+     "Méthodes du baccalauréat",
+     [
+      "Le commentaire composé",
+      "La dissertation littéraire",
+      "Le résumé et la discussion"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Themes",
+     [
+      "Education and youth",
+      "Health",
+      "Environment"
+     ]
+    ],
+    [
+     "Skills",
+     [
+      "Reading comprehension",
+      "Writing a short essay",
+      "Tenses review"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Themes",
+     [
+      "Culture and traditions",
+      "Work and jobs",
+      "Technology"
+     ]
+    ],
+    [
+     "Skills",
+     [
+      "Reading comprehension",
+      "Essay writing",
+      "Reported speech and passive voice"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "a",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Themes",
+     [
+      "Democracy and human rights",
+      "Development and globalisation",
+      "Science and technology"
+     ]
+    ],
+    [
+     "Skills",
+     [
+      "Reading comprehension (bac)",
+      "Essay writing (bac)",
+      "Grammar review"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "h",
+   "series": [
+    "A1",
+    "A2",
+    "B",
+    "C",
+    "D",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "L'Afrique précoloniale",
+      "Les grandes découvertes et la traite",
+      "La révolution industrielle"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "La population mondiale",
+      "Les grands ensembles géographiques",
+      "Ressources et développement"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "h",
+   "series": [
+    "A1",
+    "A2",
+    "B",
+    "C",
+    "D",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "La colonisation de l'Afrique",
+      "La Première Guerre mondiale",
+      "La crise de 1929 et les totalitarismes",
+      "La Seconde Guerre mondiale"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "L'Afrique de l'Ouest",
+      "Le développement et ses inégalités"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "h",
+   "series": [
+    "A1",
+    "A2",
+    "B",
+    "C",
+    "D",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Histoire",
+     [
+      "Le monde depuis 1945 et la guerre froide",
+      "La décolonisation et les indépendances africaines",
+      "Le Bénin de 1960 à la Conférence nationale de 1990",
+      "La démocratie au Bénin depuis 1990"
+     ]
+    ],
+    [
+     "Géographie",
+     [
+      "La mondialisation",
+      "Les grandes puissances économiques",
+      "CEDEAO, UEMOA et Union africaine",
+      "Le développement durable"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "p",
+   "series": null,
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "L'homme et la culture",
+     [
+      "La conscience",
+      "Le langage",
+      "L'art",
+      "Le travail"
+     ]
+    ],
+    [
+     "La connaissance",
+     [
+      "La vérité",
+      "La science"
+     ]
+    ],
+    [
+     "L'action",
+     [
+      "La liberté",
+      "L'État et la justice",
+      "La morale"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "e",
+   "series": [
+    "B"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Initiation à l'économie",
+     [
+      "Besoins et biens économiques",
+      "Les agents économiques",
+      "La production"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "e",
+   "series": [
+    "B",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Économie générale",
+     [
+      "Besoins, biens et production",
+      "La consommation",
+      "Les revenus",
+      "La monnaie",
+      "Les entreprises"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "e",
+   "series": [
+    "B",
+    "G1",
+    "G2",
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Économie générale",
+     [
+      "Le marché et les prix",
+      "La croissance économique",
+      "Le commerce international",
+      "Les banques et le crédit",
+      "L'État et l'économie",
+      "Le développement"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "E"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et techniques industrielles",
+     [
+      "Dessin technique et construction mécanique",
+      "Résistance des matériaux",
+      "Automatismes",
+      "Électricité industrielle"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "E"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et techniques industrielles",
+     [
+      "Dessin technique et construction mécanique",
+      "Résistance des matériaux",
+      "Automatismes",
+      "Électricité industrielle"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "E"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Sciences et techniques industrielles",
+     [
+      "Dessin technique et construction mécanique",
+      "Résistance des matériaux",
+      "Automatismes",
+      "Électricité industrielle"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "F1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Construction mécanique",
+     [
+      "Dessin industriel",
+      "Technologie de fabrication",
+      "Résistance des matériaux",
+      "Mécanique appliquée"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "F1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Construction mécanique",
+     [
+      "Dessin industriel",
+      "Technologie de fabrication",
+      "Résistance des matériaux",
+      "Mécanique appliquée"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "F1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Construction mécanique",
+     [
+      "Dessin industriel",
+      "Technologie de fabrication",
+      "Résistance des matériaux",
+      "Mécanique appliquée"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "F2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électronique",
+     [
+      "Électronique analogique",
+      "Logique combinatoire et séquentielle",
+      "Mesures électroniques",
+      "Télécommunications"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "F2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électronique",
+     [
+      "Électronique analogique",
+      "Logique combinatoire et séquentielle",
+      "Mesures électroniques",
+      "Télécommunications"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "F2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électronique",
+     [
+      "Électronique analogique",
+      "Logique combinatoire et séquentielle",
+      "Mesures électroniques",
+      "Télécommunications"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "F3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électrotechnique",
+     [
+      "Circuits en courant alternatif",
+      "Transformateurs et machines électriques",
+      "Installations électriques",
+      "Schémas et normes"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "F3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électrotechnique",
+     [
+      "Circuits en courant alternatif",
+      "Transformateurs et machines électriques",
+      "Installations électriques",
+      "Schémas et normes"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "F3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Électrotechnique",
+     [
+      "Circuits en courant alternatif",
+      "Transformateurs et machines électriques",
+      "Installations électriques",
+      "Schémas et normes"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "F4"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Génie civil",
+     [
+      "Dessin du bâtiment",
+      "Topographie",
+      "Résistance des matériaux",
+      "Béton armé",
+      "Matériaux de construction"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "F4"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Génie civil",
+     [
+      "Dessin du bâtiment",
+      "Topographie",
+      "Résistance des matériaux",
+      "Béton armé",
+      "Matériaux de construction"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "F4"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Génie civil",
+     [
+      "Dessin du bâtiment",
+      "Topographie",
+      "Résistance des matériaux",
+      "Béton armé",
+      "Matériaux de construction"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "G1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques administratives",
+     [
+      "Secrétariat et bureautique",
+      "Communication professionnelle",
+      "Organisation administrative",
+      "Droit"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "G1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques administratives",
+     [
+      "Secrétariat et bureautique",
+      "Communication professionnelle",
+      "Organisation administrative",
+      "Droit"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "G1"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques administratives",
+     [
+      "Secrétariat et bureautique",
+      "Communication professionnelle",
+      "Organisation administrative",
+      "Droit"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "G2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques quantitatives de gestion",
+     [
+      "Comptabilité générale",
+      "Comptabilité analytique",
+      "Mathématiques financières",
+      "Droit et économie d'entreprise"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "G2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques quantitatives de gestion",
+     [
+      "Comptabilité générale",
+      "Comptabilité analytique",
+      "Mathématiques financières",
+      "Droit et économie d'entreprise"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "G2"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques quantitatives de gestion",
+     [
+      "Comptabilité générale",
+      "Comptabilité analytique",
+      "Mathématiques financières",
+      "Droit et économie d'entreprise"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "2nde",
+   "s": "t",
+   "series": [
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques commerciales",
+     [
+      "Marketing",
+      "Vente et négociation",
+      "Gestion commerciale",
+      "Droit commercial"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "1re",
+   "s": "t",
+   "series": [
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques commerciales",
+     [
+      "Marketing",
+      "Vente et négociation",
+      "Gestion commerciale",
+      "Droit commercial"
+     ]
+    ]
+   ]
+  },
+  {
+   "g": "tle",
+   "s": "t",
+   "series": [
+    "G3"
+   ],
+   "src": "reconstitue",
+   "status": "a_verifier",
+   "sa": [
+    [
+     "Techniques commerciales",
+     [
+      "Marketing",
+      "Vente et négociation",
+      "Gestion commerciale",
+      "Droit commercial"
+     ]
+    ]
+   ]
+  }
+ ]
+}

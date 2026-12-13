@@ -37,7 +37,7 @@ mockAI.listen(3199);
 smtp.listen(2525, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'er-'));
   const PGL = !!process.env.PGLITE_DIR, PGR = !!process.env.DATABASE_URL, PG = PGL || PGR;
-  const spawnSrv = () => spawn('node', ['server.js'], { env: { ...process.env, PORT: '3100', DATA_DIR: dir, ...(PGL ? { PGLITE_DIR: path.join(dir, 'pg') } : {}), ANTHROPIC_API_KEY: 'test-key', AI_BASE_URL: 'http://127.0.0.1:3199', ALLOWED_ORIGIN: 'https://erepeat.vercel.app, https://app.example.bj/', SIGNUP_PER_HOUR: '60', SMTP_HOST: '127.0.0.1', SMTP_PORT: '2525', SMTP_INSECURE: '1', MAIL_FROM: 'eRepeat AI <horticeadognigbo@gmail.com>', RESEND_GAP_SECONDS: '1', ADMIN_EMAILS: 'admin@test.bj', CONTACT_PER_HOUR: '5' }, stdio: 'inherit' });
+  const spawnSrv = () => spawn('node', ['server.js'], { env: { ...process.env, PORT: '3100', DATA_DIR: dir, ...(PGL ? { PGLITE_DIR: path.join(dir, 'pg') } : {}), ANTHROPIC_API_KEY: 'test-key', AI_BASE_URL: 'http://127.0.0.1:3199', ALLOWED_ORIGIN: 'https://erepeat.vercel.app, https://app.example.bj/', SIGNUP_PER_HOUR: '60', SMTP_HOST: '127.0.0.1', SMTP_PORT: '2525', SMTP_INSECURE: '1', RESEND_GAP_SECONDS: '1', ADMIN_EMAILS: 'admin@test.bj', CONTACT_PER_HOUR: '5' }, stdio: 'inherit' });
   let srv = spawnSrv(); console.log('Base testée : ' + (PGR ? 'PostgreSQL réel (pilote pg)' : PGL ? 'PostgreSQL (PGlite)' : 'fichier JSON'));
   const ready = async () => { for (let i = 0; i < 80; i++) { try { const h = await fetch('http://127.0.0.1:3100/api/health'); if (h.ok) return; } catch (e) { /* pas encore prêt */ } await new Promise(r => setTimeout(r, 250)); } throw new Error('serveur non démarré'); };
   await ready();
@@ -51,7 +51,7 @@ smtp.listen(2525, async () => {
     let r = await call('POST', '/signup', { role: 'student', name: 'Koffi', email: 'koffi@test.bj', password: 'motdepasse1', grade: '3e', consent: true });
     ok(r.s === 200 && r.j.email === 'ko***@test.bj', 'inscription élève acceptée, e-mail masqué');
     await wait(400);
-    ok(mails.length === 1 && /horticeadognigbo@gmail.com/.test(mails[0].from.text) && mails[0].to.text === 'koffi@test.bj', 'e-mail reçu par le serveur SMTP, expéditeur horticeadognigbo@gmail.com');
+    ok(mails.length === 1 && /contact@e-repeat-ai\.com/.test(mails[0].from.text) && /contact@e-repeat-ai\.com/.test((mails[0].replyTo || {}).text || '') && mails[0].to.text === 'koffi@test.bj', 'e-mail reçu, expéditeur et adresse de réponse contact@e-repeat-ai.com par défaut');
     ok(/^Ton code eRepeat AI : \d{6}$/.test(mails[0].subject), 'objet : ' + mails[0].subject);
     r = await call('POST', '/login', { email: 'koffi@test.bj', password: 'motdepasse1' }); ok(r.s === 403 && r.j.error === 'unverified', 'connexion refusée tant que le compte n’est pas validé');
     r = await call('POST', '/verify', { email: 'koffi@test.bj', code: '000000' }); ok(r.s === 400, 'mauvais code refusé : ' + r.j.message);
@@ -244,6 +244,14 @@ smtp.listen(2525, async () => {
     ok(r.s === 200 && /Classe : Terminale \(lycée\)\. Série : C \(Mathématiques et sciences physiques\)/.test(lg.user) && /Série C \(mathématiques et sciences physiques\)/.test(lg.user) && /Philosophie \(Terminale\)/.test(lg.user), 'exercices de lycée : série et matière du lycée dans la demande à l’IA');
     r = await call('POST', '/coach', { messages: [{ role: 'user', content: 'Aide-moi' }], subject: 'Physique-Chimie', topic: 'Oscillations' }, tokS);
     ok(r.s === 200 && /Terminale, série C/.test(lastReq.sys) && /Physique-Chimie :/.test(lastReq.sys), 'coach : série et matière du lycée transmises');
+    ok(/Programme scolaire du Bénin/.test(lastReq.sys) && /Les oscillations mécaniques et électriques/.test(lastReq.sys) && /situation d’apprentissage « Les oscillations mécaniques et électriques »/.test(lastReq.sys), 'coach : programme officiel de Terminale C (PCT) transmis, sujet relié à sa SA');
+    r = await call('POST', '/exercises', { subject: 'Mathématiques', topic: 'Similitudes', level: 2, n: 3 }, tokS);
+    ok(r.s === 200 && /Programme scolaire du Bénin/.test(aiCalls[aiCalls.length - 2].user) && /Coniques/.test(aiCalls[aiCalls.length - 2].user) && !/Pourcentages et intérêts/.test(aiCalls[aiCalls.length - 2].user), 'exercices : programme de maths de Tle C seulement (pas celui de Tle A2-B)');
+    r = await call('GET', '/programme'); ok(r.s === 200 && r.j.entries > 50 && r.j.series.includes('G2') && r.j.series.includes('F3') && r.j.status.officiel > 0, 'programme béninois chargé (séries générales et techniques)');
+    r = await call('PUT', '/me', { grade: 'tle', serie: 'G2' }, tokS); ok(r.s === 200 && r.j.user.serie === 'G2', 'série technique G2 acceptée');
+    r = await call('POST', '/coach', { messages: [{ role: 'user', content: 'Explique-moi' }], subject: 'Enseignements techniques', topic: 'Comptabilité générale' }, tokS);
+    ok(r.s === 200 && /Techniques quantitatives de gestion/.test(lastReq.sys) && /Comptabilité analytique/.test(lastReq.sys) && !/Génie civil/.test(lastReq.sys), 'coach série G2 : spécialité de la série seulement');
+    r = await call('PUT', '/me', { grade: 'tle', serie: 'C' }, tokS);
     r = await call('PUT', '/me', { grade: '2nde' }, tokS); ok(r.s === 200 && r.j.user.grade === '2nde' && !r.j.user.serie, '2nde : la série est facultative');
     r = await call('PUT', '/me', { grade: '1re', serie: 'B' }, tokS); r = await call('PUT', '/me', { grade: '3e', serie: 'B' }, tokS); ok(r.s === 200 && !r.j.user.serie, 'la série disparaît quand on quitte le lycée');
     r = await call('PUT', '/me', { grade: '6e' }, tokS);
@@ -274,7 +282,7 @@ smtp.listen(2525, async () => {
     r = await call('POST', '/assign', { studentId: kk.studentId, chap: '6e_m_fractions', note: 'à revoir' }, tokT); ok(r.s === 200, 'le répétiteur peut donner un sujet d’une autre classe');
     r = await call('POST', '/assign', { studentId: 'x', chap: 'Pas Valide!' }, tokT); ok(r.s === 400, 'identifiant de sujet invalide refusé');
     // IA : exercices vérifiés et coach
-    r = await call('GET', '/health'); ok(r.j.ai === true, 'santé : IA activée quand la clé est présente');
+    r = await call('GET', '/health'); ok(r.j.ai === true && r.j.sender === 'contact@e-repeat-ai.com', 'santé : IA activée, expéditeur officiel affiché');
     r = await call('POST', '/exercises', { subject: 'Mathématiques', topic: 'Fractions' }); ok(r.s === 401, 'exercices : connexion requise');
     r = await call('POST', '/exercises', { subject: 'Mathématiques', topic: 'Fractions' }, tokP); ok(r.s === 403, 'exercices : réservés aux élèves');
     r = await call('POST', '/exercises', { subject: 'Karaté', topic: 'Fractions' }, tokS); ok(r.s === 400 && r.j.error === 'subject', 'exercices : matière inconnue refusée');

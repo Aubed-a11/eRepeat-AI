@@ -8,7 +8,7 @@ import { useAuth, useToast } from '../context/App.jsx';
 import { ConfirmButton } from '../components/ui.jsx';
 import { StarInput, Stars } from '../components/Stars.jsx';
 
-export const DIR_SUBJECTS = ['Mathématiques', 'Français', 'Sciences physiques et SVT', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie'];
+export const DIR_SUBJECTS = ['Mathématiques', 'Français', 'Physique-Chimie', 'SVT', 'Anglais', 'Histoire-Géographie', 'Philosophie', 'Économie', 'Éducation scientifique et technologique', 'Éducation sociale', 'Enseignements techniques', 'Sciences physiques et SVT'];
 export const MODE_LABEL = { home: t('À domicile'), online: t('En ligne') };
 const money = n => new Intl.NumberFormat(getLang() === 'en' ? 'en-GB' : 'fr-FR').format(n);
 export const priceText = p => (p === null || p === undefined ? t('Tarif à convenir') : money(p) + ' FCFA / h');

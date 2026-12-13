@@ -150,6 +150,7 @@ function domains(subject) {
   const s = strip(subject);
   if (s.startsWith('math')) return [M];
   if (s.includes('physique') && s.includes('svt')) return [P, S];
+  if (s.includes('scientifique et technologique')) return [P, S];
   if (s.includes('physique') || s.includes('chimie')) return [P];
   if (s.includes('svt') || s.includes('vie et de la terre') || s.includes('biologie')) return [S];
   if (s.startsWith('fran')) return [F];

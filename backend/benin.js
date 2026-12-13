@@ -105,6 +105,21 @@ const MATIERES = {
     '- aux petites classes, reste sur le vocabulaire de base (salutations, nombres, couleurs, famille, objets de la classe) ;',
     '- les consignes peuvent être en français ; une seule réponse grammaticalement correcte ; évite les pièges d’usage qui font débat.'
   ].join('\n'),
+  'Éducation scientifique et technologique': [
+    'Éducation scientifique et technologique (primaire) :',
+    '- observation du milieu de l’enfant : corps humain, hygiène, animaux et plantes du Bénin, eau, air, objets techniques de la maison ;',
+    '- phrases très courtes, une seule notion par question, aucune expérience dangereuse ; santé : paludisme, eau potable, lavage des mains.'
+  ].join('\n'),
+  'Éducation sociale': [
+    'Éducation sociale (primaire : histoire, géographie, éducation civique) :',
+    '- partir de la vie de l’enfant (famille, école, quartier, commune) puis le département, le Bénin, l’Afrique ;',
+    '- dates et noms seulement s’ils figurent dans les repères vérifiés ; civisme : droits et devoirs de l’enfant, règles de vie, symboles de la République (drapeau vert, jaune, rouge ; hymne national « L’Aube nouvelle »).'
+  ].join('\n'),
+  'Enseignements techniques': [
+    'Enseignements techniques (séries E, F et G) :',
+    '- questions concrètes liées à l’atelier, au chantier ou à l’entreprise ; unités et normes exactes ; calculs vérifiés ;',
+    '- si une notion propre à la spécialité est incertaine, appuie-toi sur le cours de l’élève ou pose une question de compréhension plutôt qu’un fait douteux.'
+  ].join('\n'),
   'Histoire-Géographie': [
     'Histoire-Géographie :',
     '- cadre d’abord national et régional : Bénin, Afrique de l’Ouest, puis monde ; utilise les repères vérifiés ci-dessus ;',
@@ -114,7 +129,17 @@ const MATIERES = {
   ].join('\n')
 };
 
+const TECH = 'série technique : relie les notions aux métiers et aux ateliers (machines, chantiers, entreprises) ; précision du vocabulaire technique et des unités ; ';
 const SERIES_CTX = {
+  E: 'Série E (mathématiques et techniques) : ' + TECH + 'en mathématiques et en physique, même exigence de rigueur qu’en série C.',
+  EA: 'Série EA (série technique) : ' + TECH + 'reste prudent sur le contenu propre à la spécialité et appuie-toi sur le cours de l’élève.',
+  F1: 'Série F1 (construction mécanique) : ' + TECH + 'dessin industriel, fabrication et résistance des matériaux.',
+  F2: 'Série F2 (électronique) : ' + TECH + 'électronique analogique et numérique, mesures.',
+  F3: 'Série F3 (électrotechnique) : ' + TECH + 'courant alternatif, machines électriques, installations et sécurité électrique.',
+  F4: 'Série F4 (génie civil) : ' + TECH + 'bâtiment, topographie, béton armé et matériaux.',
+  G1: 'Série G1 (techniques administratives) : ' + TECH + 'secrétariat, communication professionnelle, droit ; exemples d’entreprises et d’administrations béninoises sans chiffres d’actualité.',
+  G2: 'Série G2 (techniques quantitatives de gestion) : ' + TECH + 'comptabilité générale et analytique, mathématiques financières ; calculs exacts en F CFA.',
+  G3: 'Série G3 (techniques commerciales) : ' + TECH + 'marketing, vente, gestion commerciale ; exemples du commerce béninois (marchés, boutiques, port de Cotonou).',
   A1: 'Série A1 (lettres et langues) : l’élève est littéraire ; les mathématiques restent accessibles, le raisonnement s’appuie sur des situations concrètes ; en français, anglais, histoire-géographie et philosophie, exige la précision des idées, du vocabulaire et de l’argumentation.',
   A2: 'Série A2 (lettres et sciences humaines) : l’élève est littéraire ; les mathématiques restent accessibles ; en histoire-géographie, français et philosophie, exige l’analyse de documents, la cause et la conséquence, la rigueur de l’argumentation.',
   B: 'Série B (sciences économiques et sociales) : l’élève travaille l’économie et les chiffres ; en mathématiques privilégie pourcentages, fonctions, suites, statistiques et probabilités appliqués à l’économie (prix, intérêts, production, budget en F CFA) ; en économie, vocabulaire précis et exemples de l’économie béninoise.',
@@ -134,7 +159,7 @@ function context(cycle, subject, serie) {
   if (CYCLES[cycle]) parts.push(CYCLES[cycle]);
   if (cycle === 'lycée' && SERIES_CTX[serie]) parts.push(SERIES_CTX[serie]);
   if (MATIERES[subject]) parts.push(MATIERES[subject]);
-  if (subject === 'Histoire-Géographie' || subject === 'Français' || subject === 'Économie' || !subject) parts.push(REPERES);
+  if (subject === 'Histoire-Géographie' || subject === 'Éducation sociale' || subject === 'Français' || subject === 'Économie' || !subject) parts.push(REPERES);
   return parts.join('\n\n');
 }
 

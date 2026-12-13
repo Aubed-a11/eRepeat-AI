@@ -50,6 +50,7 @@ export function Contact() {
       <Back />
       <h1>{t('Nous écrire')}</h1>
       <p className="sub">{t('Parent, répétiteur ou simple question : écrivez à l’équipe eRepeat AI. Nous répondons par e-mail.')}</p>
+      <p className="sub">{t('Vous pouvez aussi écrire directement à')} <a href="mailto:contact@e-repeat-ai.com" translate="no">contact@e-repeat-ai.com</a>.</p>
       <div className="card">
         <div className="field"><label id="ct-kind">{t('Vous êtes')}</label>
           <div className="chips" role="group" aria-labelledby="ct-kind">{KINDS.map(([k, n]) => <button key={k} type="button" className={'chip' + (f.kind === k ? ' on' : '')} data-a="ct-kind" data-v={k} aria-pressed={f.kind === k} onClick={() => setF(x => ({ ...x, kind: k }))}>{n}</button>)}</div>
