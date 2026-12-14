@@ -62,7 +62,7 @@ export default function Session() {
 
   if (!holder.current && st) {
     const diag = st.mode === 'diag' ? (st.diag && st.diag.length ? st.diag : [st.chap]) : null;
-    const sess = { mode: st.mode, chap: st.chap, subj: st.subj, course: (st.course || '').trim(), topicName: st.topicName || '', items: null, queues: {}, i: 0, ok: 0, n: 0, hints: 0, tags: {}, diagRes: {}, diagNeed: {}, finished: false };
+    const sess = { mode: st.mode, chap: st.chap, subj: st.subj, course: (st.course || '').trim(), topicName: st.topicName || '', back: st.back || '', items: null, queues: {}, i: 0, ok: 0, n: 0, hints: 0, tags: {}, diagRes: {}, diagNeed: {}, finished: false };
     sess.items = buildItems(st.mode, st.chap, { diag, course: sess.course });
     holder.current = { sess, cur: null, started: false };
     if (!aiTopics(sess).length) holder.current.cur = makeCur(sess, S);
@@ -116,7 +116,7 @@ export default function Session() {
   });
   if (!holder.current) return <Navigate to="/exercices" replace />;
   const h = holder.current, sess = h.sess;
-  const quit = () => nav(sess.finished ? '/accueil' : '/exercices');
+  const quit = () => nav(sess.back || (sess.finished ? '/accueil' : '/exercices'));
 
   if (!h.cur) {
     const err = prep && prep.state === 'error';

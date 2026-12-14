@@ -7,6 +7,7 @@ import mark from './assets/mark.png';
 import { Forgot, Login, ResetPassword, Signup, Verify, Welcome } from './screens/Auth.jsx';
 import { Coach, Home, Progress, Train } from './screens/StudentMain.jsx';
 import Session from './screens/Session.jsx';
+import { PrepDetail, PrepEdit, PrepList } from './screens/Prep.jsx';
 import { StudentWork } from './screens/Works.jsx';
 import { TutorWorkDetail, TutorWorks } from './screens/TutorWorks.jsx';
 import { AdultHome, Kids, ParentWork } from './screens/Adult.jsx';
@@ -50,6 +51,7 @@ function Layout({ children }) {
   const tabs = user ? TABS[user.role] : null;
   const active = t => {
     if (t === 'train') return path.startsWith('/exercices') || path.startsWith('/cours');
+    if (t === 'home' && path.startsWith('/preparation')) return true;
     if (t === 'works') return path.startsWith('/contenus');
     if (t === 'dir') return path.startsWith('/repetiteurs') || path.startsWith('/annuaire');
     if (t === 'kids') return path.startsWith('/enfants');
@@ -147,6 +149,10 @@ function AppRoutes() {
         {student ? <Route path="/exercices" element={<Train />} /> : null}
         {student ? <Route path="/exercices/seance" element={<Session />} /> : null}
         {student ? <Route path="/coach" element={<Coach />} /> : null}
+        {student ? <Route path="/preparation" element={<PrepList />} /> : null}
+        {student ? <Route path="/preparation/nouvelle" element={<PrepEdit />} /> : null}
+        {student ? <Route path="/preparation/:id" element={<PrepDetail />} /> : null}
+        {student ? <Route path="/preparation/:id/modifier" element={<PrepEdit />} /> : null}
         {student ? <Route path="/resultats" element={<Progress />} /> : null}
         {student ? <Route path="/cours/:id" element={<StudentWork />} /> : null}
         {!student ? <Route path="/enfants" element={<Kids />} /> : null}

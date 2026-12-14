@@ -192,3 +192,19 @@ L'apprentissage est un processus : un exercice sert d'abord au répétiteur à v
 ## Programme béninois (CP à Terminale, toutes séries)
 
 L'IA suit le programme du Bénin : `frontend/src/lib/programme.json` décrit, pour chaque classe, matière et série (A1, A2, B, C, D, E, EA, F1 à F4, G1 à G3), les situations d'apprentissage et leurs notions, avec leur source et leur niveau de vérification. Le serveur l'ajoute aux consignes de l'IA (`backend/programme.js`) et l'application en tire les sujets proposés. Les nouvelles matières du primaire (Éducation scientifique et technologique, Éducation sociale) et des séries techniques (Enseignements techniques) sont gérées. Détail, sources et priorités de relecture : `PROGRAMME.md`. Contrôle : `https://VOTRE-API/api/programme`.
+
+## Préparer une évaluation (interrogation, devoir, composition, examen)
+
+L'élève ajoute une évaluation depuis l'accueil (« Préparer une évaluation ») ou depuis « Résultats ». Il choisit le type (interrogation, devoir, composition, ou examen : CEP en CM2, BEPC en 3e, BAC en Terminale), la date, la matière et les notions du programme de sa classe. Il peut aussi écrire d'autres notions annoncées par le professeur et coller son cours.
+
+Le niveau de préparation est la moyenne de la maîtrise des notions choisies (une notion jamais travaillée compte zéro). Il monte à chaque exercice réussi.
+
+Le plan automatique va du jour présent à la veille de l'évaluation (21 jours au plus). Les notions jamais évaluées passent d'abord par un diagnostic. Ensuite, la notion la plus faible est travaillée chaque jour (séance guidée sous 60 %, entraînement au-dessus), avec une révision mélangée tous les quatre jours et une évaluation blanche sans indice la veille. Ce plan se recalcule après chaque séance. Il fonctionne sans IA.
+
+Avec l'IA activée, le bouton « Demander un plan personnalisé à mon coach » appelle `POST /api/prep/plan`. Le coach reçoit le type d'évaluation, le nombre de jours, le niveau de chaque notion, les erreurs fréquentes et le programme de la classe, puis renvoie un plan jour par jour avec un conseil par jour et des conseils pour le jour J. Le serveur ne garde que les notions de la liste et borne les durées. La charte du bon usage de l'IA doit être acceptée. Limite : 12 plans par heure et par élève.
+
+Les évaluations sont enregistrées avec la progression de l'élève (`PUT /api/progress`, champ `exams`). Le parent et le répétiteur voient les évaluations à venir et le niveau de préparation dans la fiche de l'élève, sans le cours collé.
+
+## Design (v11)
+
+Une seule police, Manrope (variable, chiffres tabulaires), à la place de Poppins et Nunito Sans. Neutres froids, cartes plates à filet fin sans ombre, rayons courts (16 px pour les cartes, 10 px pour les boutons et les champs). Le bleu royal reste la couleur d'action, le marine sert à la structure et aux sélections, l'or du logo est réservé à la progression et au coach. En-tête et barre d'onglets translucides. Le tableau de l'accueil n'a plus d'ornement et affiche la date du jour. Sur ordinateur, la page d'une évaluation passe sur deux colonnes (niveau et notions à gauche, plan à droite). Les règles sont regroupées à la fin de `frontend/src/styles.css` (bloc « Design v11 »).

@@ -12,8 +12,10 @@ import { useStudent } from '../context/Student.jsx';
 import { Banner, IcBars, IcCal, IcTarget, MastBar, Ring, Tile, TopicRows } from '../components/ui.jsx';
 import { CourseBox, SubjectChips, useFocus } from '../components/Focus.jsx';
 import { ContentsCard, TodoCard } from './Works.jsx';
+import { NextExamCard } from './Prep.jsx';
 import { t, isEn, tf } from '../lib/i18n.js';
 
+const todayLong = () => { const x = new Date().toLocaleDateString(isEn ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); };
 const useStart = () => { const nav = useNavigate(); return (mode, chap, extra) => nav('/exercices/seance', { state: { mode, chap, ...(extra || {}) } }); };
 
 function useAssignments() {
@@ -38,7 +40,7 @@ export function Home() {
       <section className="board" aria-label={t('Mon tableau')}>
         <div className="boardhead">
           <h1>Bonjour, {name} !</h1>
-          <p><span className="gradetag">{gradeName(grade)}</span>Continue sur ta lancée vers l’excellence.</p>
+          <p><span className="gradetag">{gradeName(grade)}</span><span className="today">{todayLong()}</span></p>
         </div>
         <div className="stats">
           <Tile icon={<IcTarget />} value={rt === null ? '0%' : rt + '%'} label={t("Taux de réussite")} />
@@ -47,6 +49,7 @@ export function Home() {
         </div>
       </section>
       <div className="dash">
+      <NextExamCard />
       <div className="card projcard" id="homeproject">
         {user.project ? <><small>{t('Mon projet')}</small><b>{user.project.goal}</b></> : <><small>{t('Mon projet')}</small><b>{t('Qu’est-ce que tu veux devenir ?')}</b></>}
         <button className="btn ghost sm" data-a="project-edit" onClick={() => nav('/profil')}>{user.project ? t('Modifier') : t('Définir mon projet')}</button>
@@ -240,6 +243,7 @@ export function Coach() {
 
 export function Progress() {
   const { S } = useStudent();
+  const nav = useNavigate();
   const { user } = useAuth();
   const grade = user.grade;
   const errs = {}; S.hist.forEach(h => { if (h.tag) errs[h.tag] = (errs[h.tag] || 0) + 1; });
@@ -270,6 +274,10 @@ export function Progress() {
       <div className="card"><h2>Types d’erreurs repérés</h2>
         {ek.length ? ek.map(k => <div className="errrow" key={k}><span>{TAGS[k]}</span><div className="bar"><i style={{ width: Math.round(errs[k] / mx * 100) + '%' }} /></div><b>{errs[k]}</b></div>)
           : <p className="sub">Aucune erreur enregistrée pour le moment. Fais une séance pour analyser tes réponses.</p>}
+      </div>
+      <div className="card prepcta"><h2>Mes évaluations</h2>
+        <p className="sub">{(S.exams || []).length ? t('Suis ton niveau de préparation et ton plan pour chaque interro, devoir, composition ou examen.') : t('Une interro, un devoir ou un examen approche ? Prépare-le avec un plan jour par jour.')}</p>
+        <button className="btn ghost" data-a="prep-list" onClick={() => nav('/preparation')}>Préparer une évaluation</button>
       </div>
       <div className="card point"><h2>Ton plan de la semaine</h2>
         {plan.length ? <div className="plan">{plan.map((c, i) => <div key={i}><b>{days[i]}</b><span>{c ? tf("{0} · {1} % maîtrisé", c.name, Math.round(P(S, c.id) * 100)) : t('Mini-bilan : refais un diagnostic')}</span></div>)}</div> : <p className="sub">Ton plan apparaîtra après ton premier diagnostic ou ta première séance.</p>}

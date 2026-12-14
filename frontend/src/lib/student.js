@@ -4,12 +4,12 @@ import { CHN, SUBJECTS, freeId, topicsOfGrade } from './catalog.js';
 import { t, tf } from '../lib/i18n.js';
 
 export const emptyFocus = () => ({ subj: 'm', tid: '', topic: '', course: '' });
-export const emptyState = () => ({ diag: false, mastery: {}, hist: [], done: [], chat: [], focus: emptyFocus() });
+export const emptyState = () => ({ diag: false, mastery: {}, hist: [], done: [], chat: [], exams: [], focus: emptyFocus() });
 export function loadState(uid) {
   let d = null;
   try { d = JSON.parse(localStorage.getItem('erepeat_ai_v2_' + uid)); } catch (e) { /* aucun état */ }
   d = d || {};
-  return { diag: !!d.diag, mastery: d.mastery || {}, hist: d.hist || [], done: d.done || [], chat: d.chat || [], focus: { ...emptyFocus(), ...(d.focus || {}) } };
+  return { diag: !!d.diag, mastery: d.mastery || {}, hist: d.hist || [], done: d.done || [], chat: d.chat || [], exams: Array.isArray(d.exams) ? d.exams : [], focus: { ...emptyFocus(), ...(d.focus || {}) } };
 }
 export function storeState(uid, s) { try { localStorage.setItem('erepeat_ai_v2_' + uid, JSON.stringify(s)); } catch (e) { /* plein */ } }
 export const dropState = uid => { try { localStorage.removeItem('erepeat_ai_v2_' + uid); } catch (e) { /* rien */ } };

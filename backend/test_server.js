@@ -29,6 +29,16 @@ const mockAI = http.createServer((rq, rs) => {
       while ((m = re.exec(user))) { const a = +m[2], c = +m[4], v = m[3] === '+' ? a + c : m[3] === '×' ? a * c : a - c; const opts = m[5].trim().split('\n').map(l => l.replace(/^\s*\d+\)\s*/, '')); out.push({ id: +m[1], calc: a + m[3] + c, choice: opts.indexOf(String(v)) }); }
       return send(200, JSON.stringify(out));
     }
+    if (/coach de révision d’eRepeat AI/.test(sys)) {
+      const names = [...user.matchAll(/^- (.+?) : /gm)].map(m => m[1]);
+      return send(200, 'Plan : ' + JSON.stringify({ resume: 'Tu dois renforcer ' + names[0] + '.', jours: [
+        { jour: 1, notions: [names[0], 'Notion inventée'], activite: 'diagnostic', minutes: 25, conseil: 'Sans aide.' },
+        { jour: 1, notions: [names[0]], activite: 'seance', minutes: 20, conseil: 'Doublon.' },
+        { jour: 2, notions: [names[1] || names[0]], activite: 'vacances', minutes: 500, conseil: 'Séance <b>guidée</b>.' },
+        { jour: 3, notions: [], activite: 'blanc', minutes: 40, conseil: 'Toutes les notions.' },
+        { jour: 99, notions: [names[0]], activite: 'seance', minutes: 20, conseil: 'Hors plan.' }
+      ], astuces: ['Lis tout le sujet.', 'Commence par ce que tu sais.'] }));
+    }
     if (/ne donne JAMAIS la réponse finale/.test(sys)) return send(200, /FUITE/.test(user) ? 'La réponse est Le plus long côté, voilà.' : 'Indice : relis la question.');
     return send(200, 'Réponse du coach.');
   });
@@ -248,6 +258,21 @@ smtp.listen(2525, async () => {
     r = await call('POST', '/exercises', { subject: 'Mathématiques', topic: 'Similitudes', level: 2, n: 3 }, tokS);
     ok(r.s === 200 && /Programme scolaire du Bénin/.test(aiCalls[aiCalls.length - 2].user) && /Coniques/.test(aiCalls[aiCalls.length - 2].user) && !/Pourcentages et intérêts/.test(aiCalls[aiCalls.length - 2].user), 'exercices : programme de maths de Tle C seulement (pas celui de Tle A2-B)');
     r = await call('GET', '/programme'); ok(r.s === 200 && r.j.entries > 50 && r.j.series.includes('G2') && r.j.series.includes('F3') && r.j.status.officiel > 0, 'programme béninois chargé (séries générales et techniques)');
+    /* Préparation d'une évaluation : enregistrement filtré, plan du coach, visibilité pour le parent */
+    const dIso = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    const goodExam = { id: 'ab12cd34', kind: 'devoir', subj: 'm', date: dIso(5), title: 'Chapitre <3>', chaps: ['m_eq', 'BAD ID!', 'libre_m'], extra: 'les suites', course: 'x'.repeat(5000), at: 1, coach: { from: dIso(0), at: 2, resume: 'ok', days: [{ d: dIso(0), chaps: ['m_eq'], act: 'nimporte', min: 999, tip: 't' }, { d: 'demain', chaps: [] }], tips: ['a'] } };
+    r = await call('PUT', '/progress', { mastery: { m_eq: 0.4 }, hist: [], done: [], exams: [goodExam, { id: 'x', kind: 'devoir', subj: 'm', date: dIso(3), chaps: [] }, { id: 'zz99zz99', kind: 'fête', subj: 'm', date: dIso(3) }, { id: 'yy88yy88', kind: 'interro', subj: 'm', date: '2026-13' }] }, tokS);
+    r = await call('GET', '/progress', null, tokS); const ex0 = r.j.exams;
+    ok(ex0.length === 1 && ex0[0].title === 'Chapitre 3' && ex0[0].chaps.join() === 'm_eq,libre_m' && ex0[0].course.length === 3000 && ex0[0].coach.days.length === 1 && ex0[0].coach.days[0].act === 'seance' && ex0[0].coach.days[0].min === 90, 'évaluations : seules les valides sont gardées, champs filtrés et bornés');
+    r = await call('GET', '/children', null, tokP2); const kex = r.j.children.find(c => c.name === 'Koffi'); const kx = kex && kex.summary.exams;
+    ok(kx && kx.length === 1 && kx[0].kind === 'devoir' && kx[0].plan === true && !('course' in kx[0]), 'le parent voit l’évaluation à venir (sans le cours de l’élève)');
+    r = await call('POST', '/prep/plan', { kind: 'devoir', subject: 'Mathématiques', date: dIso(5), today: dIso(0), notions: [{ name: 'Les coniques', pct: 30 }, { name: 'Suites numériques', pct: null }], errors: ['calcul', 'pirate'] }, tokS);
+    ok(r.s === 200 && r.j.days.length === 3 && r.j.days[0].day === 1 && r.j.days[0].notions.join() === 'Les coniques' && r.j.days[0].act === 'diagnostic' && r.j.days[1].act === 'seance' && r.j.days[1].min === 90 && !/</.test(r.j.days[1].tip) && r.j.tips.length === 2, 'plan du coach : jours triés, doublons et notions inventées retirés, valeurs bornées');
+    ok(/une composition|un devoir surveillé/.test(lastReq.user) && /Suites numériques : jamais évaluée/.test(lastReq.user) && /Les coniques : maîtrisée à 30 %/.test(lastReq.user) && /calcul/.test(lastReq.user) && !/pirate/.test(lastReq.user) && /Programme scolaire du Bénin/.test(lastReq.sys), 'plan du coach : niveau, erreurs et programme transmis à l’IA');
+    r = await call('POST', '/prep/plan', { kind: 'devoir', subject: 'Mathématiques', date: dIso(0), today: dIso(0), notions: [{ name: 'Les coniques', pct: 30 }] }, tokS); ok(r.s === 400 && r.j.error === 'date', 'plan du coach : pas de plan pour une évaluation passée ou du jour');
+    r = await call('POST', '/prep/plan', { kind: 'devoir', subject: 'Mathématiques', date: dIso(4), today: dIso(0), notions: [] }, tokS); ok(r.s === 400 && r.j.error === 'notions', 'plan du coach : au moins une notion');
+    r = await call('POST', '/prep/plan', { kind: 'fête', subject: 'Mathématiques', date: dIso(4), today: dIso(0), notions: [{ name: 'Les coniques' }] }, tokS); ok(r.s === 400 && r.j.error === 'kind', 'plan du coach : type d’évaluation contrôlé');
+    r = await call('POST', '/prep/plan', { kind: 'devoir', subject: 'Mathématiques', date: dIso(4), today: dIso(0), notions: [{ name: 'Les coniques' }] }, tokP); ok(r.s === 403, 'plan du coach réservé aux élèves');
     r = await call('PUT', '/me', { grade: 'tle', serie: 'G2' }, tokS); ok(r.s === 200 && r.j.user.serie === 'G2', 'série technique G2 acceptée');
     r = await call('POST', '/coach', { messages: [{ role: 'user', content: 'Explique-moi' }], subject: 'Enseignements techniques', topic: 'Comptabilité générale' }, tokS);
     ok(r.s === 200 && /Techniques quantitatives de gestion/.test(lastReq.sys) && /Comptabilité analytique/.test(lastReq.sys) && !/Génie civil/.test(lastReq.sys), 'coach série G2 : spécialité de la série seulement');

@@ -19,7 +19,7 @@ export function StudentProvider({ children }) {
   const push = useCallback(async () => {
     if (!dirty.current) return;
     const s = ref.current;
-    try { await api('PUT', '/progress', { mastery: s.mastery, hist: s.hist.slice(-200), done: s.done.slice(-60) }); dirty.current = false; } catch (e) { /* on réessaiera */ }
+    try { await api('PUT', '/progress', { mastery: s.mastery, hist: s.hist.slice(-200), done: s.done.slice(-60), exams: s.exams.slice(-30) }); dirty.current = false; } catch (e) { /* on réessaiera */ }
   }, []);
   const update = useCallback(fn => {
     const next = fn(JSON.parse(JSON.stringify(ref.current)));
@@ -35,7 +35,10 @@ export function StudentProvider({ children }) {
         const p = await api('GET', '/progress'); if (off) return;
         const s = ref.current;
         if (p && !s.hist.length && !Object.keys(s.mastery).length && ((p.hist || []).length || Object.keys(p.mastery || {}).length)) {
-          const next = { ...s, mastery: p.mastery || {}, hist: p.hist || [], done: p.done || [], diag: Object.keys(p.mastery || {}).length > 0 };
+          const next = { ...s, mastery: p.mastery || {}, hist: p.hist || [], done: p.done || [], exams: s.exams.length ? s.exams : p.exams || [], diag: Object.keys(p.mastery || {}).length > 0 };
+          ref.current = next; setS(next); storeState(uid, next);
+        } else if (p && !s.exams.length && (p.exams || []).length) {
+          const next = { ...s, exams: p.exams };
           ref.current = next; setS(next); storeState(uid, next);
         } else if (!p || s.hist.length > (p.hist || []).length || s.done.length > (p.done || []).length) { dirty.current = true; push(); }
       } catch (e) { /* hors connexion */ }

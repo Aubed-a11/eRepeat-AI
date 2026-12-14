@@ -438,3 +438,195 @@ button.opt:hover{border-color:var(--brand)}
 .rolelist .ic svg{width:19px;height:19px}
 .welcome .hero small{letter-spacing:.2px}
 .prefscard{box-shadow:none;background:transparent;border-style:dashed}
+
+/* Préparation d'une évaluation */
+.btn svg{width:18px;height:18px;flex:none}
+.banner.bad{background:var(--bad)}
+.prepcta h2{margin-bottom:4px}
+.prepcta .sub{margin:0 0 12px}
+.prepnext{border:1.5px solid var(--brand)}
+.prephead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.prephead small{display:block;color:var(--brand);font:600 12px var(--display);margin-bottom:3px}
+.prephead b{font:600 16px/1.3 var(--display);color:var(--navy2)}
+.prepnext .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.todaybox{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:14px;padding:11px 12px}
+.todaybox>svg{width:22px;height:22px;color:var(--brand);flex:none}
+.todaybox.done>svg{color:var(--okfill)}
+.todaybox b{display:block;font:600 14px var(--display);color:var(--navy2)}
+.todaybox small{color:var(--muted);font-size:12px}
+.examcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;cursor:pointer;color:inherit}
+.examcard:first-of-type{border-top:0}
+.examcard .grow b{display:block;font:600 14px/1.3 var(--display);color:var(--navy2)}
+.examcard .grow small{display:block;color:var(--muted);font-size:12px;margin:2px 0 6px}
+.examdate{display:grid;justify-items:center;gap:1px;min-width:78px;background:var(--tint);border-radius:12px;padding:8px 6px;text-align:center}
+.examdate svg{width:18px;height:18px;color:var(--brand)}
+.examdate b{font:700 12.5px var(--display);color:var(--navy2)}
+.examdate small{font-size:10.5px;color:var(--muted)}
+.grow{flex:1;min-width:0}
+.notionlist{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px}
+.notiongroup+.notiongroup{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.notiongroup .sa{display:block;color:var(--brand);font:600 11.5px var(--display);margin:8px 0 2px}
+.notion{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:13.5px;cursor:pointer;border-radius:8px}
+.notion input{width:20px;height:20px;accent-color:var(--brandfill);flex:none}
+.notion small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.notion.on .grow{font-weight:700;color:var(--navy2)}
+.notionrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.notionrow:first-of-type{border-top:0}
+.notionrow b{display:block;font:600 13.5px/1.3 var(--display);color:var(--navy2)}
+.notionrow small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}
+.prepdays{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.prepdays li{display:flex;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.prepdays li.today{border:1.5px solid var(--brand);box-shadow:0 2px 10px #0c51dd1f}
+.prepdays li.done{opacity:.75}
+.prepdays li.examday{background:var(--tint);border-style:dashed}
+.pd-ic svg{width:20px;height:20px;color:var(--muted);margin-top:2px}
+.prepdays li.today .pd-ic svg,.prepdays li.examday .pd-ic svg{color:var(--brand)}
+.prepdays li.done .pd-ic svg{color:var(--okfill)}
+.prepdays small{display:block;color:var(--muted);font-size:11.5px}
+.prepdays b{display:block;font:600 14px/1.3 var(--display);color:var(--navy2)}
+.pd-n{display:block;font-size:12.5px;color:var(--ink);margin-top:2px}
+.pd-tip{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.preptips{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:13px}
+.preptips ul{margin:6px 0 0;padding-left:18px}
+.preptips li{margin:3px 0}
+.kidexams{background:var(--tint);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13px}
+.kidexams>b{display:block;font:600 13px var(--display);color:var(--navy2);margin-bottom:4px}
+.kidexam{display:flex;align-items:center;gap:10px;padding:5px 0}
+.kidexam small{display:block;color:var(--muted);font-size:11.5px}
+.kidexam .pct{font:700 13px var(--display);color:var(--navy2);white-space:nowrap}
+
+/* =====================================================================
+   Design v11 (14/12/2026) : épuré et professionnel.
+   Une seule famille (Manrope), chiffres tabulaires, neutres froids, cartes plates à filet fin,
+   rayons courts (16 cartes, 10 commandes), action en bleu royal, sélection en marine, or réservé à la progression.
+   ===================================================================== */
+:root{
+  --display:"Manrope Variable","Manrope",system-ui,"Segoe UI",sans-serif;--body:"Manrope Variable","Manrope",system-ui,"Segoe UI",sans-serif;
+  --paper:#f5f7fb;--card:#fff;--line:#e7ebf3;--line2:#d5dcea;--ink:#101a33;--muted:#5f6a86;--navy2:#0a1942;--navy:#0a1942;
+  --brand:#0b4fd6;--brandfill:#0b4fd6;--hover:#0941b3;--tint:#eef3fe;--track:#e8edf6;--board:#0a1942;--accent:#f4a51c;
+  --shadow:none;--lift:0 1px 2px rgba(16,26,51,.04),0 8px 24px rgba(16,26,51,.06);--r:16px;--rc:10px
+}
+:root[data-theme=dark]{--paper:#0a1022;--card:#111a31;--line:#1f2a48;--line2:#2b3860;--ink:#e7ecfa;--muted:#9aa6c8;--navy2:#eef2ff;--navy:#eef2ff;--brand:#7ea6ff;--brandfill:#2f66e0;--hover:#3d72ea;--tint:#16224a;--track:#1f2a48;--board:#121f4a;--lift:0 8px 24px rgba(0,0,0,.35)}
+body{font:450 15px/1.55 var(--body);letter-spacing:-.005em;font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+h1{font:800 27px/1.15 var(--display);letter-spacing:-.035em;color:var(--navy2)}
+h2{font:700 15.5px/1.3 var(--display);letter-spacing:-.015em;color:var(--navy2)}
+.sub{font-size:13.5px;color:var(--muted);line-height:1.55}
+.note{color:var(--muted)}
+strong,.stat strong,.pct,.ring .rv b,.timechip,.examdate b,.kidexam .pct{font-variant-numeric:tabular-nums}
+
+/* En-tête et navigation : surfaces translucides, filets fins */
+#shell{background:var(--paper);box-shadow:none}
+#top{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);box-shadow:0 1px 0 var(--line);position:relative;z-index:5}
+.brand b{font:800 18px/1 var(--display);letter-spacing:-.03em}
+.brand small{font-style:normal;letter-spacing:.01em}
+.mailbtn,.homebtn{border-radius:10px;border-color:var(--line2)}
+.pill{border-color:var(--line2);font-weight:650}
+#tabs{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px)}
+#tabs button{font-weight:600;letter-spacing:-.005em;color:var(--muted)}
+#tabs button svg{stroke-width:1.75}
+#tabs button.on{color:var(--navy2)}
+#tabs button.on svg{background:var(--tint);color:var(--brand)}
+@media (min-width:1024px){
+  #shell.withtabs #tabs{background:var(--card)}
+  #shell.withtabs #tabs button{border-radius:10px;font-size:14px;min-height:42px;color:var(--muted)}
+  #shell.withtabs #tabs button.on{background:var(--tint);color:var(--navy2);font-weight:700}
+  #shell.withtabs #tabs button.on svg{color:var(--brand)}
+  #shell.withtabs #tabs button.on::before{background:var(--brand)}
+}
+
+/* Cartes : plates, filet fin, relief seulement au survol des éléments cliquables */
+.card,.coach{border:1px solid var(--line);border-radius:var(--r);box-shadow:none;padding:20px}
+.card>h2:first-child,.coach>h2:first-child{margin-bottom:12px}
+.point{background:var(--card)}
+.prepnext{border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--brand)}
+.projcard{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.projcard small{display:block;width:100%;margin-bottom:-6px}
+.projcard b{font:700 16px/1.3 var(--display);color:var(--navy2);letter-spacing:-.015em}
+.ic{border-radius:10px}
+.chrow,.row2,.notionrow,.examcard{transition:background .15s}
+.chrow:hover,.examcard:hover{background:linear-gradient(90deg,transparent,var(--paper) 12%,var(--paper) 88%,transparent)}
+.why{border-top:1px solid var(--line);font-size:12.5px}
+
+/* Le tableau de l'accueil : un seul aplat marine, sans ornement */
+.board{background:var(--board);border-radius:20px;padding:24px 22px 6px}
+.board::after{display:none}
+.boardhead h1{font-size:28px;letter-spacing:-.04em}
+.boardhead h1::after{display:none}
+.boardhead p{margin-top:8px!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.board .gradetag{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;font-weight:700}
+.board .stats{margin-top:20px}
+.board .stat strong{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.board .stat span{font-size:11.5px;letter-spacing:.005em}
+.board .stat svg{width:18px;height:18px}
+
+/* Chiffres clés hors tableau */
+.stat{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:16px 8px 14px}
+.stat svg{width:20px;height:20px;padding:0;background:none;margin:0 auto 8px;color:var(--brand)}
+.stat strong{font-weight:800;font-size:22px;letter-spacing:-.03em}
+.card .stats .stat,.kidstats .stat{background:var(--paper)}
+
+/* Progression */
+.bar{height:6px;background:var(--track);border-radius:6px}
+.bar i{background:var(--brand);border-radius:6px}
+.bar.warn i{background:var(--accent)}.bar.bad i{background:#d4563a}
+.ring .rv b{font-weight:800;letter-spacing:-.04em}
+.banner{border-radius:12px;font:650 13.5px/1.4 var(--display);padding:12px 14px}
+
+/* Boutons, puces, champs */
+.btn{border-radius:var(--rc);font-weight:700;letter-spacing:-.01em;min-height:44px;transition:background .15s,border-color .15s,box-shadow .15s,transform .05s}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.big{border-radius:12px;min-height:52px;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 6px 18px rgba(11,79,214,.22)}
+.btn.ghost{background:var(--card);color:var(--navy2);border:1px solid var(--line2)}
+.btn.ghost:hover:not(:disabled){background:var(--paper);border-color:#b9c4dc;color:var(--navy2)}
+.btn.gold{background:var(--accent);color:#231700;border:0}
+.btn.gold:hover:not(:disabled){background:#e3950f}
+.coach .btn.gold{background:var(--accent);color:#231700;border:0}
+.btn.sm{border-radius:8px;min-height:34px;font-size:12.5px}
+.chip{border:1px solid var(--line2);color:var(--ink);font-weight:600;background:var(--card)}
+.chip:hover{border-color:#b9c4dc;background:var(--paper)}
+.chip.on,.chip.on:hover{background:var(--navy2);border-color:var(--navy2);color:#fff}
+:root[data-theme=dark] .chip.on{background:var(--brandfill);border-color:var(--brandfill)}
+.in,select.in,.composer input,textarea.in{border:1px solid var(--line2);border-radius:var(--rc);background:var(--card);transition:border-color .15s,box-shadow .15s}
+.in:focus,.composer input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent)}
+.field label{font-weight:700;font-size:12.5px;color:var(--navy2)}
+.gradetag{border-radius:999px;font-weight:700}
+.st,.kindtag,.tag{font-weight:700}
+.opt{border-radius:12px;border-color:var(--line2)}
+
+/* Coach */
+.msgs .m{border-radius:14px;line-height:1.55}
+.msgs .m.me{border-bottom-right-radius:4px}
+.msgs .m.bot{border-bottom-left-radius:4px;background:var(--card);border:1px solid var(--line)}
+.coach .bubble-q{background:var(--paper);border:1px solid var(--line)}
+.focusbar{border-radius:var(--rc);border:1px solid var(--line)}
+
+/* Préparation */
+.todaybox{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.examdate{background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.prepdays li{border-radius:12px;border-color:var(--line)}
+.prepdays li.today{border-color:var(--brand);box-shadow:inset 3px 0 0 var(--brand)}
+.prepdays li.examday{background:var(--paper);border-style:solid}
+.preptips{background:var(--paper);border-color:var(--line)}
+.notionlist{border-color:var(--line2);border-radius:12px}
+.notion:hover{background:var(--paper)}
+.kidexams{background:var(--paper);border:1px solid var(--line)}
+.prephead small{color:var(--muted);font-weight:650}
+
+/* Accueil public */
+.welcome .hero b{font-weight:800;letter-spacing:-.04em}
+.welcome .hero small{font-style:normal;color:var(--muted)}
+.rolelist li{box-shadow:none;border-color:var(--line);border-radius:14px}
+@media (min-width:1024px){.dash{column-gap:18px}.dash>*{margin-bottom:18px}.board{border-radius:22px}}
+.btn.big.ghost,.btn.ghost.big{box-shadow:none}
+.coach .row .btn:not(.gold){background:var(--card);color:var(--navy2);border:1px solid var(--line2)}
+.coach .row .btn:not(.gold):hover{background:var(--paper)}
+@media (min-width:1024px){.board{padding:26px 28px;align-items:center}.boardhead{padding-bottom:0}.board .stats{margin:0}.board .stat{padding:8px 4px}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (min-width:1024px){
+  .prepgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start;margin-top:14px}
+  .prepgrid .card.res{margin-top:0!important}
+  .prepcol>.card,.prepcol>.coach{margin-bottom:18px}
+  .welcome{align-items:start}
+  .welcome .hero{align-self:start;position:sticky;top:12vh;padding-top:6vh}
+}

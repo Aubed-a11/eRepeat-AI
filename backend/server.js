@@ -408,6 +408,27 @@ function sanitizeProgress(b) {
     if (h && isTopic(h.chap) && isFinite(+h.t)) out.hist.push({ t: +h.t, chap: h.chap, ok: !!h.ok, first: h.first === undefined ? undefined : !!h.first, tag: ['methode', 'calcul', 'signe', 'oubli', 'notion'].includes(h.tag) ? h.tag : null });
   });
   (Array.isArray(b && b.done) ? b.done.slice(-60) : []).forEach(t => { if (isFinite(+t)) out.done.push(+t); });
+  out.exams = cleanExams(b && b.exams);
+  return out;
+}
+/* Évaluations que l'élève prépare (interrogation, devoir, composition, examen) et plan du coach. */
+const EXAM_KINDS = ['interro', 'devoir', 'compo', 'examen'];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function cleanExams(list) {
+  const out = [];
+  (Array.isArray(list) ? list.slice(0, 30) : []).forEach(e => {
+    if (!e || typeof e !== 'object' || !/^[a-z0-9]{4,16}$/.test(e.id) || !EXAM_KINDS.includes(e.kind) || !DAY_RE.test(e.date) || !/^[mfsahcvpenot]$/.test(e.subj)) return;
+    const x = { id: e.id, kind: e.kind, subj: e.subj, date: e.date, title: AI.str(e.title, 80), chaps: (Array.isArray(e.chaps) ? e.chaps : []).filter(isTopic).slice(0, 15), extra: AI.str(e.extra, 200), course: AI.str(e.course, 3000), at: isFinite(+e.at) ? +e.at : now() };
+    const c = e.coach;
+    if (c && typeof c === 'object' && DAY_RE.test(c.from) && Array.isArray(c.days)) {
+      x.coach = {
+        from: c.from, at: isFinite(+c.at) ? +c.at : now(), resume: AI.str(c.resume, 500),
+        days: c.days.slice(0, 21).filter(d => d && DAY_RE.test(d.d)).map(d => ({ d: d.d, chaps: (Array.isArray(d.chaps) ? d.chaps : []).filter(isTopic).slice(0, 6), act: AI.PREP_ACTS.includes(d.act) ? d.act : 'seance', min: Math.max(5, Math.min(90, Math.round(+d.min) || 20)), tip: AI.str(d.tip, 240) })),
+        tips: (Array.isArray(c.tips) ? c.tips : []).map(v => AI.str(v, 200)).filter(Boolean).slice(0, 5)
+      };
+    }
+    out.push(x);
+  });
   return out;
 }
 app.put('/api/progress', auth, need('student'), (req, res) => { db.progress[req.user.id] = sanitizeProgress(req.body); save(); res.json({ ok: true }); });
@@ -449,6 +470,26 @@ app.post('/api/exercises', auth, need('student'), wrap(async (req, res) => {
   catch (e) { aiFail(res, e); }
 }));
 
+/* Plan de préparation d'une évaluation, préparé par l'IA. Le plan revient à l'élève, qui l'enregistre avec ses évaluations. */
+app.post('/api/prep/plan', auth, need('student'), wrap(async (req, res) => {
+  const b = req.body || {};
+  const grade = req.user.grade;
+  if (!AI.validGrade(grade)) return fail(res, 400, 'grade', 'Choisis d’abord ta classe.');
+  if (!EXAM_KINDS.includes(b.kind)) return fail(res, 400, 'kind', 'Type d’évaluation invalide.');
+  if (!SUBJECT_LIST.includes(b.subject)) return fail(res, 400, 'subject', 'Matière invalide.');
+  if (!DAY_RE.test(b.date) || !DAY_RE.test(b.today)) return fail(res, 400, 'date', 'Date invalide.');
+  const left = Math.round((Date.parse(b.date + 'T12:00:00Z') - Date.parse(b.today + 'T12:00:00Z')) / 864e5);
+  if (!(left >= 1 && left <= 120)) return fail(res, 400, 'date', 'L’évaluation doit avoir lieu dans les 120 prochains jours, après aujourd’hui.');
+  const notions = (Array.isArray(b.notions) ? b.notions : []).slice(0, 15).map(n => ({ name: AI.str(n && n.name, 100), pct: n && typeof n.pct === 'number' && isFinite(n.pct) ? Math.max(0, Math.min(100, Math.round(n.pct))) : null })).filter(n => n.name.length >= 2);
+  if (!notions.length) return fail(res, 400, 'notions', 'Choisis au moins une notion à préparer.');
+  if (!pactGate(req, res)) return;
+  if (!aiGate(req, res, 'pp:', 12, 1)) return;
+  const errors = (Array.isArray(b.errors) ? b.errors : []).filter(x => ['methode', 'calcul', 'signe', 'oubli', 'notion'].includes(x)).slice(0, 3);
+  try {
+    res.json(await AI.prepPlan({ lang: req.lang, grade, serie: AI.serieMode(grade) === 'none' ? null : req.user.serie || null, kind: b.kind, subject: b.subject, title: AI.str(b.title, 80), left, days: left, notions, extra: AI.str(b.extra, 200), course: AI.str(b.course, 3000), errors }));
+  } catch (e) { aiFail(res, e); }
+}));
+
 app.post('/api/coach', auth, need('student'), wrap(async (req, res) => {
   const b = req.body || {};
   const messages = AI.cleanMessages(b.messages);
@@ -463,11 +504,13 @@ app.post('/api/coach', auth, need('student'), wrap(async (req, res) => {
 }));
 
 function summarize(p) {
-  if (!p) return { empty: true, mastery: {}, rate: null, exercises: 0, sessions: 0, week: 0, last: null, errors: {} };
+  if (!p) return { empty: true, exams: [], mastery: {}, rate: null, exercises: 0, sessions: 0, week: 0, last: null, errors: {} };
   const firsts = p.hist.filter(h => h.first !== undefined), errors = {};
   p.hist.slice(-40).forEach(h => { if (h.tag) errors[h.tag] = (errors[h.tag] || 0) + 1; });
   const lim = now() - 7 * 864e5;
-  return { empty: false, mastery: p.mastery, rate: firsts.length ? Math.round(100 * firsts.filter(h => h.first).length / firsts.length) : null, exercises: p.hist.length, sessions: p.done.length, week: p.done.filter(t => t > lim).length, last: p.hist.length ? p.hist[p.hist.length - 1].t : (p.done.length ? p.done[p.done.length - 1] : null), errors };
+  const today = new Date(now() - 864e5).toISOString().slice(0, 10);
+  const exams = (p.exams || []).filter(e => e.date >= today).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5).map(e => ({ id: e.id, kind: e.kind, subj: e.subj, date: e.date, title: e.title, chaps: e.chaps, extra: e.extra, plan: !!e.coach }));
+  return { empty: false, exams, mastery: p.mastery, rate: firsts.length ? Math.round(100 * firsts.filter(h => h.first).length / firsts.length) : null, exercises: p.hist.length, sessions: p.done.length, week: p.done.filter(t => t > lim).length, last: p.hist.length ? p.hist[p.hist.length - 1].t : (p.done.length ? p.done[p.done.length - 1] : null), errors };
 }
 
 /* ----- Liaison parent / répétiteur avec un élève ----- */

@@ -10,6 +10,7 @@ import { useAuth, useToast } from '../context/App.jsx';
 import { ConfirmButton, IcBars, IcCal, IcPeople, IcTarget, Ring, Tile } from '../components/ui.jsx';
 import { t, tf, LQ, RQ } from '../lib/i18n.js';
 import { FileLine } from './Works.jsx';
+import { KidExams } from './Prep.jsx';
 
 const weakest = m => { let b = null; Object.keys(m || {}).forEach(id => { const v = m[id]; if (typeof v === 'number' && (b === null || v < b.v)) b = { c: CHN(id), v }; }); return b; };
 const masteryList = m => Object.keys(m || {}).filter(id => typeof m[id] === 'number').map(id => ({ c: CHN(id), v: m[id] })).sort((a, b) => a.v - b.v);
@@ -56,6 +57,7 @@ function KidCard({ k, detail, onDetail }) {
         <Tile icon={<IcCal />} value={s.week} label={t("Séances (7 j)")} />
         <Tile icon={<IcBars />} value={s.exercises} label={t("Exercices")} />
       </div>
+      <KidExams exams={s.exams} mastery={s.mastery} grade={k.grade} />
       {detail ? null : <><p className="sub">{advice(k)}</p><button className="btn ghost block" data-a="kid" data-go="kids" onClick={onDetail}>Voir le détail</button></>}
     </div>
   );
