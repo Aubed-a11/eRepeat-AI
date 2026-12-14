@@ -47,13 +47,31 @@ const TAGS = ['methode', 'calcul', 'signe', 'oubli', 'notion'];
 const gradeInfo = id => GRADES.find(g => g[0] === id) || null;
 const validGrade = id => !!gradeInfo(id);
 
-const env = () => ({
-  key: process.env.ANTHROPIC_API_KEY || '',
-  base: (process.env.AI_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, ''),
-  model: process.env.AI_MODEL || 'claude-sonnet-5-5',
-  cap: +process.env.AI_DAILY_CAP || 400
-});
+/* Fournisseur d'IA : anthropic (par défaut) ou gemini (Google AI Studio, palier gratuit).
+   AI_PROVIDER=gemini + GEMINI_API_KEY, ou ANTHROPIC_API_KEY seule. */
+const env = () => {
+  const gem = (process.env.AI_PROVIDER || (process.env.GEMINI_API_KEY && !realKey(process.env.ANTHROPIC_API_KEY) ? 'gemini' : 'anthropic')).toLowerCase() === 'gemini';
+  return gem ? {
+    provider: 'gemini',
+    key: realKey(process.env.GEMINI_API_KEY),
+    base: (process.env.AI_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/$/, ''),
+    model: process.env.AI_MODEL || 'gemini-flash-latest',
+    cap: +process.env.AI_DAILY_CAP || 400
+  } : {
+    provider: 'anthropic',
+    key: realKey(process.env.ANTHROPIC_API_KEY),
+    base: (process.env.AI_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, ''),
+    model: process.env.AI_MODEL || 'claude-sonnet-5-5',
+    cap: +process.env.AI_DAILY_CAP || 400
+  };
+};
+/* Une valeur d'exemple (votre_cle, xxx…) ne compte pas comme une clé. */
+function realKey(k) {
+  k = String(k || '').trim().replace(/^["']|["']$/g, '');
+  return k.length >= 8 && !/votre|your|xxx|changeme/i.test(k) ? k : '';
+}
 const enabled = () => !!env().key;
+const provider = () => env().provider;
 
 /* Plafond de dépense : nombre d'appels à l'IA par jour (toutes personnes confondues). */
 let day = '', used = 0;
@@ -67,25 +85,54 @@ function budget(n) {
 
 class AIError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
 
+const asText = c => typeof c === 'string' ? c : Array.isArray(c) ? c.map(b => b && b.text || '').join('') : String(c || '');
+
+function request(e, system, messages, maxTokens) {
+  if (e.provider === 'gemini') {
+    const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: asText(m.content) }] }));
+    return {
+      url: e.base + '/v1beta/models/' + encodeURIComponent(e.model) + ':generateContent',
+      headers: { 'x-goog-api-key': e.key, 'content-type': 'application/json' },
+      /* marge : les modèles Gemini « qui réfléchissent » comptent ces jetons dans la limite */
+      body: { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: maxTokens + 4096 } }
+    };
+  }
+  return {
+    url: e.base + '/v1/messages',
+    headers: { 'x-api-key': e.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: { model: e.model, max_tokens: maxTokens, system, messages }
+  };
+}
+
+function errCode(e, status, body) {
+  if (status === 429 || status === 529 || status === 503) return 'ai_busy';
+  if (status === 401 || status === 403) return 'ai_key';
+  if (e.provider === 'gemini' && status === 400 && /API_KEY_INVALID|API key not valid/i.test(body)) return 'ai_key';
+  return 'ai_http';
+}
+
 async function call(system, messages, maxTokens, timeoutMs) {
   const e = env();
   if (!e.key) throw new AIError('ai_off');
+  const q = request(e, system, messages, maxTokens);
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   let r;
   try {
-    r = await fetch(e.base + '/v1/messages', {
-      method: 'POST', signal: ctl.signal,
-      headers: { 'x-api-key': e.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: e.model, max_tokens: maxTokens, system, messages })
-    });
+    r = await fetch(q.url, { method: 'POST', signal: ctl.signal, headers: q.headers, body: JSON.stringify(q.body) });
   } catch (err) { throw new AIError('ai_unreachable', err.name === 'AbortError' ? 'délai dépassé' : err.message); }
   finally { clearTimeout(tm); }
   if (!r.ok) {
     const body = (await r.text().catch(() => '')).slice(0, 300);
-    console.error('[IA] HTTP ' + r.status + ' : ' + body);
-    throw new AIError(r.status === 429 || r.status === 529 ? 'ai_busy' : r.status === 401 || r.status === 403 ? 'ai_key' : 'ai_http', 'HTTP ' + r.status);
+    console.error('[IA] ' + e.provider + ' HTTP ' + r.status + ' : ' + body);
+    throw new AIError(errCode(e, r.status, body), 'HTTP ' + r.status);
   }
   const j = await r.json();
+  if (e.provider === 'gemini') {
+    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+    if (!text) { console.error('[IA] gemini réponse vide : ' + JSON.stringify(j).slice(0, 300)); throw new AIError('ai_http', 'réponse vide'); }
+    return text;
+  }
   return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
 }
 
@@ -234,4 +281,4 @@ async function coach(o) {
   return text;
 }
 
-module.exports = { programme, refNotes, GRADES, SUBJECTS, SERIES, serieInfo, serieMode, checkSerie, validGrade, gradeInfo, enabled, budget, exercises, coach, hint, cleanMessages, AIError, str };
+module.exports = { provider, programme, refNotes, GRADES, SUBJECTS, SERIES, serieInfo, serieMode, checkSerie, validGrade, gradeInfo, enabled, budget, exercises, coach, hint, cleanMessages, AIError, str };

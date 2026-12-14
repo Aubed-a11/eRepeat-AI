@@ -92,7 +92,7 @@ Tests du serveur : `npm test` dans `backend/`.
 - La liste des sujets est une proposition courante par classe, **pas le programme officiel béninois mot pour mot** : à faire relire par un enseignant, puis à corriger dans `frontend/src/lib/catalog.js`.
 - **Sans clé IA** : les exercices de calcul de base (CP à CM1) et ceux de 3e (équations, calcul littéral, Pythagore, figures de style, conjugaison) sont générés localement et sont exacts. Les autres sujets affichent « exercices IA bientôt ». Le coach donne des conseils de méthode et ne lit pas le cours collé.
 - **Avec clé IA** : le serveur fait écrire les exercices par Claude, puis les fait résoudre une seconde fois par un appel indépendant ; seuls les exercices dont les deux réponses concordent sont montrés. Le cours collé sert de base aux exercices et au coach. Ce contrôle réduit beaucoup les erreurs mais ne les supprime pas : l'élève est invité à vérifier avec son répétiteur.
-- Activer l'IA sur le VPS : `nano /opt/erepeat/app/backend/.env`, ajouter `ANTHROPIC_API_KEY=...`, puis `systemctl restart erepeat`. Chaque demande d'exercices coûte deux appels, chaque message du coach un appel. `AI_DAILY_CAP` limite le nombre d'appels par jour.
+- Activer l'IA sur le VPS : `nano /opt/erepeat/app/backend/.env`, puis ajouter soit `AI_PROVIDER=gemini` et `GEMINI_API_KEY=...` (clé gratuite sur aistudio.google.com, quota quotidien limité), soit `ANTHROPIC_API_KEY=...` (payant), puis `systemctl restart erepeat`. `/api/health` indique `aiProvider`. Chaque demande d'exercices coûte deux appels, chaque message du coach un appel. `AI_DAILY_CAP` limite le nombre d'appels par jour.
 - Le cours collé n'est pas enregistré par eRepeat AI : il est envoyé au service d'IA au moment de la demande.
 
 ## Contexte béninois de l'IA (référentiel)
@@ -150,7 +150,7 @@ Tests du serveur : `npm test` dans `backend/`.
 - Un seul serveur à la fois (Render ou VPS) : le serveur garde ses données en mémoire et les écrit en base juste après chaque changement. Ne le dupliquez pas.
 - Mise en page adaptée à l'écran : téléphone (onglets en bas), tablette (toute la largeur, contenu centré), ordinateur à partir de 1024 px (navigation à gauche, accueil en deux colonnes, trois au-delà de 1400 px). Les règles sont à la fin de `frontend/src/styles.css`.
 - L'envoi par Gmail n'a pas pu être essayé depuis l'environnement de développement ; l'envoi par Brevo a été testé contre un serveur simulé, pas contre le vrai Brevo. Le premier essai réel est l'étape 7.
-- L'IA (exercices générés et coach) est prête mais **éteinte tant que `ANTHROPIC_API_KEY` n'est pas renseignée** dans `backend/.env`. Voir la section suivante.
+- L'IA (exercices générés et coach) est prête mais **éteinte tant qu'aucune clé (`GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`) n'est renseignée** dans `backend/.env`. Voir la section suivante.
 
 ## La suite : Spring Boot et application mobile
 

@@ -245,7 +245,7 @@ function newSession(u) {
 
 /* Programme béninois utilisé par l'IA : résumé public (version, nombre d'entrées, niveau de vérification, séries). */
 app.get('/api/programme', (req, res) => res.json(AI.programme.summary()));
-app.get('/api/health', (req, res) => res.json({ ok: true, mail: MAIL.mode, sender: (/<([^>]+)>/.exec(MAIL.from) || [0, MAIL.from])[1], ai: AI.enabled() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, mail: MAIL.mode, sender: (/<([^>]+)>/.exec(MAIL.from) || [0, MAIL.from])[1], ai: AI.enabled(), aiProvider: AI.enabled() ? AI.provider() : null }));
 
 app.post('/api/signup', wrap(async (req, res) => {
   if (!limit('su:' + ip(req), +process.env.SIGNUP_PER_HOUR || 20, 3600e3)) return fail(res, 429, 'rate', 'Trop de tentatives. Réessaie plus tard.');
