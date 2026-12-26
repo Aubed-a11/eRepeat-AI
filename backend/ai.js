@@ -121,9 +121,12 @@ async function once(e, system, messages, maxTokens, timeoutMs) {
   } catch (err) { const x = new AIError('ai_unreachable', err.name === 'AbortError' ? 'délai dépassé' : err.message); x.status = 0; throw x; }
   finally { clearTimeout(tm); }
   if (!r.ok) {
-    const body = (await r.text().catch(() => '')).slice(0, 300);
+    const body = (await r.text().catch(() => '')).slice(0, 600);
     console.error('[IA] ' + e.provider + ' ' + e.model + ' HTTP ' + r.status + ' : ' + body.replace(/\s+/g, ' '));
-    const x = new AIError(errCode(e, r.status, body), 'HTTP ' + r.status); x.status = r.status; throw x;
+    const x = new AIError(errCode(e, r.status, body), 'HTTP ' + r.status); x.status = r.status;
+    /* Google indique parfois le modèle qui remplace un modèle retiré (« use models/… ») */
+    const sug = /use models\/([\w.-]+)/i.exec(body); if (sug) x.suggest = sug[1];
+    throw x;
   }
   const j = await r.json();
   if (e.provider === 'gemini') {
@@ -138,7 +141,7 @@ async function once(e, system, messages, maxTokens, timeoutMs) {
 /* Modèles de secours : si un modèle est saturé (503), limité (429), en panne (500) ou retiré (404),
    on essaie le suivant. AI_FALLBACK_MODELS (liste séparée par des virgules) remplace la liste par défaut. */
 const FALLBACK = {
-  gemini: 'gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-lite-latest',
+  gemini: 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.5-flash,gemini-flash-latest',
   anthropic: ''
 };
 const RETRY = [0, 404, 429, 500, 502, 503, 504, 529];
@@ -149,11 +152,12 @@ async function call(system, messages, maxTokens, timeoutMs) {
   const list = [e.model].concat(String(process.env.AI_FALLBACK_MODELS || FALLBACK[e.provider] || '').split(',').map(x => x.trim()).filter(Boolean))
     .filter((m, i, a) => a.indexOf(m) === i);
   let last;
-  for (const model of list) {
-    try { return await once({ ...e, model }, system, messages, maxTokens, timeoutMs); }
+  for (let i = 0; i < list.length && i < 6; i++) {
+    try { return await once({ ...e, model: list[i] }, system, messages, maxTokens, timeoutMs); }
     catch (err) {
       last = err;
       if (!RETRY.includes(err.status)) throw err;   // clé refusée, requête invalide : inutile d'insister
+      if (err.suggest && !list.includes(err.suggest)) list.splice(i + 1, 0, err.suggest);
     }
   }
   throw last;
