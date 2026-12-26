@@ -111,29 +111,52 @@ function errCode(e, status, body) {
   return 'ai_http';
 }
 
-async function call(system, messages, maxTokens, timeoutMs) {
-  const e = env();
-  if (!e.key) throw new AIError('ai_off');
+/* Un appel à un modèle donné. Lève une AIError qui porte le statut HTTP. */
+async function once(e, system, messages, maxTokens, timeoutMs) {
   const q = request(e, system, messages, maxTokens);
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeoutMs || 60000);
   let r;
   try {
     r = await fetch(q.url, { method: 'POST', signal: ctl.signal, headers: q.headers, body: JSON.stringify(q.body) });
-  } catch (err) { throw new AIError('ai_unreachable', err.name === 'AbortError' ? 'délai dépassé' : err.message); }
+  } catch (err) { const x = new AIError('ai_unreachable', err.name === 'AbortError' ? 'délai dépassé' : err.message); x.status = 0; throw x; }
   finally { clearTimeout(tm); }
   if (!r.ok) {
     const body = (await r.text().catch(() => '')).slice(0, 300);
-    console.error('[IA] ' + e.provider + ' HTTP ' + r.status + ' : ' + body);
-    throw new AIError(errCode(e, r.status, body), 'HTTP ' + r.status);
+    console.error('[IA] ' + e.provider + ' ' + e.model + ' HTTP ' + r.status + ' : ' + body.replace(/\s+/g, ' '));
+    const x = new AIError(errCode(e, r.status, body), 'HTTP ' + r.status); x.status = r.status; throw x;
   }
   const j = await r.json();
   if (e.provider === 'gemini') {
     const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
     const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
-    if (!text) { console.error('[IA] gemini réponse vide : ' + JSON.stringify(j).slice(0, 300)); throw new AIError('ai_http', 'réponse vide'); }
+    if (!text) { console.error('[IA] gemini ' + e.model + ' réponse vide : ' + JSON.stringify(j).slice(0, 300)); const x = new AIError('ai_http', 'réponse vide'); x.status = 502; throw x; }
     return text;
   }
   return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+}
+
+/* Modèles de secours : si un modèle est saturé (503), limité (429), en panne (500) ou retiré (404),
+   on essaie le suivant. AI_FALLBACK_MODELS (liste séparée par des virgules) remplace la liste par défaut. */
+const FALLBACK = {
+  gemini: 'gemini-2.5-flash,gemini-2.5-flash-lite,gemini-flash-lite-latest',
+  anthropic: ''
+};
+const RETRY = [0, 404, 429, 500, 502, 503, 504, 529];
+
+async function call(system, messages, maxTokens, timeoutMs) {
+  const e = env();
+  if (!e.key) throw new AIError('ai_off');
+  const list = [e.model].concat(String(process.env.AI_FALLBACK_MODELS || FALLBACK[e.provider] || '').split(',').map(x => x.trim()).filter(Boolean))
+    .filter((m, i, a) => a.indexOf(m) === i);
+  let last;
+  for (const model of list) {
+    try { return await once({ ...e, model }, system, messages, maxTokens, timeoutMs); }
+    catch (err) {
+      last = err;
+      if (!RETRY.includes(err.status)) throw err;   // clé refusée, requête invalide : inutile d'insister
+    }
+  }
+  throw last;
 }
 
 /* Extrait le premier tableau ou objet JSON d'un texte. */
